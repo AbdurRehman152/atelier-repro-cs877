@@ -1,0 +1,983 @@
+[2026-11-25 04:33:50 +    0.0s] Atelier run S-4_A3_run03: spec S-4 {"gain_dB": 85, "gbw_MHz": 0.7, "pm_deg": 55, "power_uW": 50, "offset_uV": 3000, "noise_nV": 500, "area_um2": 250, "CL_pF": 10}, mode Atelier-3 (max 3 modification(s)), LLM claude-opus-5-5, CMA-ES seed 371678078
+[2026-11-25 04:33:50 +    0.0s] Design prompt: Fixed load capacitor CL = 10 pF and load resistor RL = 1 MOhm, supply 1.8 V. Ensure Gain > 85 dB, GBW > 0.7 MHz, PM > 55 degrees, Power < 50 uW. Once the constraints are satisfied, maximize FoM = GBW[MHz]*CL[pF]/Power[mW].
+[2026-11-25 04:33:50 +    0.0s] === Topology selection ===
+[2026-11-25 04:33:58 +    7.5s] Selector Agent LLM call 1 (7.5s)
+[2026-11-25 04:33:58 +    7.5s] Selector Agent raw response:
+{"qualitative_spec_values": "Load capacitance CL = 10 pF: small (with a moderate RL = 1 MOhm, so the output stage must still provide gain into a resistive load). Gain > 85 dB: moderate-to-strict (a three-stage amplifier is needed but meets it easily). GBW > 0.7 MHz: loose-to-moderate. PM > 55 degrees: moderate. Power < 50 uW: strict (low-power budget). The objective is to maximize FoM = GBW*CL/Power, so power efficiency is the key driver.", "selected_topology": "NMCF", "reasons": "With a small 10 pF load, a strict 50 uW power budget and an FoM objective that rewards GBW per unit power, the best choice is the NMC family member with the best power efficiency at small CL. NMCF adds a feedforward transconductance from v1 to vout. This creates a left-half-plane zero, removes the RHP zero and gives a push-pull output. The knowledge base says this yields better GBW and PM per unit power than NMC, with excellent low-power operation at small CL. Plain NMC needs gm3 >> gm1 and a large C1, so it is power-inefficient. NMCNR improves on NMC but has no push-pull efficiency gain. MNMC and NGCC spend extra power on additional input/feedforward stages, which conflicts with the power limit. IAC, DFCFC1 and DFCFC2 are mainly aimed at large to ultra-large CL, which this design does not have. NMCF's nested Miller structure keeps the high three-stage gain needed for >85 dB with RL = 1 MOhm, while comfortably reaching GBW > 0.7 MHz and PM > 55 degrees at low power, maximizing the FoM."}
+[2026-11-25 04:33:58 +    7.5s] Selected topology NMCF; structure ['C(v1,vout)', 'C(v2,vout)', 'GM(v1->vout,-)']
+[2026-11-25 04:33:58 +    7.5s] === Circuit analysis (NMCF) ===
+[2026-11-25 04:34:08 +   17.9s] Analyzer Agent LLM call 1 (10.4s)
+[2026-11-25 04:34:08 +   17.9s] Analyzer Agent raw response:
+{"netlist": ["G1 (v1 0 vin 0) vccs gm=VAL_G1", "RO1 (v1 0) resistor r=VAL_A1/VAL_G1", "CO1 (v1 0) capacitor c=COUT(VAL_G1,VAL_A1)", "G2 (0 v2 v1 0) vccs gm=VAL_G2", "RO2 (v2 0) resistor r=VAL_A2/VAL_G2", "CO2 (v2 0) capacitor c=COUT(VAL_G2,VAL_A2)", "CI2 (v1 0) capacitor c=CIN(VAL_G2,VAL_A2)", "G3 (vout 0 v2 0) vccs gm=VAL_G3", "RO3 (vout 0) resistor r=VAL_A3/VAL_G3", "CO3 (vout 0) capacitor c=COUT(VAL_G3,VAL_A3)", "CI3 (v2 0) capacitor c=CIN(VAL_G3,VAL_A3)", "C1 (v1 vout) capacitor c=VAL_C1", "C2 (v2 vout) capacitor c=VAL_C2", "G4 (vout 0 v1 0) vccs gm=VAL_G4", "RO4 (vout 0) resistor r=VAL_A4/VAL_G4", "CO4 (vout 0) capacitor c=COUT(VAL_G4,VAL_A4)", "CI4 (v1 0) capacitor c=CIN(VAL_G4,VAL_A4)"], "design_parameters": ["VAL_G1", "VAL_A1", "VAL_G2", "VAL_A2", "VAL_G3", "VAL_A3", "VAL_G4", "VAL_A4", "VAL_C1", "VAL_C2"], "parameter_bounds": {"VAL_G1": [1e-06, 0.01], "VAL_A1": [10, 300], "VAL_G2": [1e-06, 0.01], "VAL_A2": [10, 300], "VAL_G3": [1e-06, 0.01], "VAL_A3": [10, 300], "VAL_G4": [1e-06, 0.01], "VAL_A4": [10, 300], "VAL_C1": [1e-13, 5e-12], "VAL_C2": [1e-13, 5e-12]}}
+[2026-11-25 04:34:08 +   18.0s] Netlist:
+G1 (v1 0 vin 0) vccs gm=VAL_G1
+RO1 (v1 0) resistor r=VAL_A1/VAL_G1
+CO1 (v1 0) capacitor c=COUT(VAL_G1,VAL_A1)
+G2 (0 v2 v1 0) vccs gm=VAL_G2
+RO2 (v2 0) resistor r=VAL_A2/VAL_G2
+CO2 (v2 0) capacitor c=COUT(VAL_G2,VAL_A2)
+CI2 (v1 0) capacitor c=CIN(VAL_G2,VAL_A2)
+G3 (vout 0 v2 0) vccs gm=VAL_G3
+RO3 (vout 0) resistor r=VAL_A3/VAL_G3
+CO3 (vout 0) capacitor c=COUT(VAL_G3,VAL_A3)
+CI3 (v2 0) capacitor c=CIN(VAL_G3,VAL_A3)
+C1 (v1 vout) capacitor c=VAL_C1
+C2 (v2 vout) capacitor c=VAL_C2
+G4 (vout 0 v1 0) vccs gm=VAL_G4
+RO4 (vout 0) resistor r=VAL_A4/VAL_G4
+CO4 (vout 0) capacitor c=COUT(VAL_G4,VAL_A4)
+CI4 (v1 0) capacitor c=CIN(VAL_G4,VAL_A4)
+[2026-11-25 04:34:08 +   18.0s] Parameter bounds:
+{
+  "VAL_A1": [
+    10.0,
+    300.0
+  ],
+  "VAL_A2": [
+    10.0,
+    300.0
+  ],
+  "VAL_A3": [
+    10.0,
+    300.0
+  ],
+  "VAL_A4": [
+    10.0,
+    300.0
+  ],
+  "VAL_C1": [
+    1e-13,
+    5e-12
+  ],
+  "VAL_C2": [
+    1e-13,
+    5e-12
+  ],
+  "VAL_G1": [
+    1e-06,
+    0.01
+  ],
+  "VAL_G2": [
+    1e-06,
+    0.01
+  ],
+  "VAL_G3": [
+    1e-06,
+    0.01
+  ],
+  "VAL_G4": [
+    1e-06,
+    0.01
+  ]
+}
+[2026-11-25 04:34:08 +   18.0s] === Parameter tuning (NMCF) ===
+[2026-11-25 04:34:28 +   37.7s] Sizer Agent LLM call 1 (19.6s)
+[2026-11-25 04:34:28 +   37.7s] Sizer Agent raw response:
+{"initial_values": {"VAL_A1": 150.0, "VAL_A2": 100.0, "VAL_A3": 60.0, "VAL_A4": 60.0, "VAL_C1": 1e-12, "VAL_C2": 5e-13, "VAL_G1": 6e-06, "VAL_G2": 2.5e-05, "VAL_G3": 0.00015, "VAL_G4": 0.0001}, "sigma0": 0.25, "reasoning": "1) Power budget. Power = 1.8*sum(k*gm)/15, so Power < 50 uW requires sum(k*gm) < ~417 uS. The weights are: k=2 for S1 (differential input) and S2 (non-inverting, needs a mirror), and k=1 for S3 and the feedforward gm G4. With g1=6u, g2=25u, g3=150u and g4=100u, sum = 12+50+150+100 = 312 uS. That gives about 37 uW, leaving margin for the optimizer. 2) Gain. Stage 3 sees ro3 = A3/g3 = 400k in parallel with RL = 1M, so its gain is about 43. Total gain is about 150*100*43 = 6.4e5, roughly 116 dB, which is well above 85 dB. 3) GBW. GBW ~ g1/(2*pi*C1) = 6u/(2*pi*1p), about 0.95 MHz, above the 0.7 MHz spec. 4) Stability. The nested-Miller non-dominant pole near g3/(2*pi*CL) is about 2.4 MHz. The inner pole set by g2/C2 is about 8 MHz. The feedforward gm G4 (v1->vout, inverting) is comparable to g3 and adds a LHP zero / cancels the RHP Miller zero, which helps reach PM > 55 deg. 5) Parasitics. Moderate A3 and A4 (60) keep fT high (~555 MHz), so the gate loading on v1 and v2 stays small (~20-40 fF). A1 and A2 are high because those stages drive only small loads. 6) Search step. The design sits in a moderate region, and the optimizer will trade power against GBW to improve FoM (currently ~250). sigma0 = 0.25 in normalized log space allows a reasonable exploration around this point."}
+[2026-11-25 04:34:28 +   37.7s] Sizer configuration:
+{
+  "initial_values": {
+    "VAL_A1": 150.0,
+    "VAL_A2": 100.0,
+    "VAL_A3": 60.0,
+    "VAL_A4": 60.0,
+    "VAL_C1": 1e-12,
+    "VAL_C2": 5e-13,
+    "VAL_G1": 6e-06,
+    "VAL_G2": 2.5e-05,
+    "VAL_G3": 0.00015,
+    "VAL_G4": 0.0001
+  },
+  "sigma0": 0.25,
+  "reasoning": "1) Power budget. Power = 1.8*sum(k*gm)/15, so Power < 50 uW requires sum(k*gm) < ~417 uS. The weights are: k=2 for S1 (differential input) and S2 (non-inverting, needs a mirror), and k=1 for S3 and the feedforward gm G4. With g1=6u, g2=25u, g3=150u and g4=100u, sum = 12+50+150+100 = 312 uS. That gives about 37 uW, leaving margin for the optimizer. 2) Gain. Stage 3 sees ro3 = A3/g3 = 400k in parallel with RL = 1M, so its gain is about 43. Total gain is about 150*100*43 = 6.4e5, roughly 116 dB, which is well above 85 dB. 3) GBW. GBW ~ g1/(2*pi*C1) = 6u/(2*pi*1p), about 0.95 MHz, above the 0.7 MHz spec. 4) Stability. The nested-Miller non-dominant pole near g3/(2*pi*CL) is about 2.4 MHz. The inner pole set by g2/C2 is about 8 MHz. The feedforward gm G4 (v1->vout, inverting) is comparable to g3 and adds a LHP zero / cancels the RHP Miller zero, which helps reach PM > 55 deg. 5) Parasitics. Moderate A3 and A4 (60) keep fT high (~555 MHz), so the gate loading on v1 and v2 stays small (~20-40 fF). A1 and A2 are high because those stages drive only small loads. 6) Search step. The design sits in a moderate region, and the optimizer will trade power against GBW to improve FoM (currently ~250). sigma0 = 0.25 in normalized log space allows a reasonable exploration around this point."
+}
+[2026-11-25 04:34:28 +   37.8s]   sim   1: Gain=76.3dB GBW=0.394MHz PM=80.9 P=33.1uW FoM=119.2 NCV=0.539  {"VAL_A1": 37.07, "VAL_A2": 98.65, "VAL_A3": 35.52, "VAL_A4": 62.54, "VAL_C1": 3.511e-12, "VAL_C2": 7.716e-13, "VAL_G1": 8.976e-06, "VAL_G2": 1.264e-05, "VAL_G3": 6.241e-06, "VAL_G4": 0.0002262}
+[2026-11-25 04:34:28 +   37.8s]   sim   2: Gain=118.7dB GBW=0.905MHz PM=62.7 P=23.0uW FoM=392.9 NCV=0.000  {"VAL_A1": 145.8, "VAL_A2": 208.7, "VAL_A3": 37.54, "VAL_A4": 155.6, "VAL_C1": 6.28e-13, "VAL_C2": 4.616e-13, "VAL_G1": 3.381e-06, "VAL_G2": 7.375e-06, "VAL_G3": 0.0001388, "VAL_G4": 3.164e-05}
+[2026-11-25 04:34:28 +   37.8s]   sim   3: Gain=129.8dB GBW=0.672MHz PM=88.9 P=140.9uW FoM=47.7 NCV=1.857  {"VAL_A1": 116.4, "VAL_A2": 167.2, "VAL_A3": 227.8, "VAL_A4": 100.2, "VAL_C1": 9.819e-13, "VAL_C2": 8.971e-13, "VAL_G1": 4.115e-06, "VAL_G2": 0.0002755, "VAL_G3": 0.0005992, "VAL_G4": 1.576e-05}
+[2026-11-25 04:34:28 +   37.8s]   sim   4: Gain=100.8dB GBW=0.388MHz PM=66.8 P=17.9uW FoM=216.9 NCV=0.445  {"VAL_A1": 298.0, "VAL_A2": 47.73, "VAL_A3": 73.14, "VAL_A4": 12.88, "VAL_C1": 3.999e-13, "VAL_C2": 5.449e-13, "VAL_G1": 1.526e-06, "VAL_G2": 1.196e-06, "VAL_G3": 6.156e-05, "VAL_G4": 8.216e-05}
+[2026-11-25 04:34:28 +   37.8s]   sim   5: Gain=100.1dB GBW=2.741MHz PM=-180.0 P=12.5uW FoM=2198.3 NCV=4.273  {"VAL_A1": 290.7, "VAL_A2": 37.48, "VAL_A3": 43.98, "VAL_A4": 150.8, "VAL_C1": 3.907e-13, "VAL_C2": 1.453e-13, "VAL_G1": 3.87e-05, "VAL_G2": 6.45e-06, "VAL_G3": 1.187e-05, "VAL_G4": 1.743e-06}
+[2026-11-25 04:34:28 +   37.8s]   sim   6: Gain=111.9dB GBW=0.166MHz PM=83.0 P=16.4uW FoM=101.1 NCV=0.763  {"VAL_A1": 151.7, "VAL_A2": 129.9, "VAL_A3": 81.36, "VAL_A4": 75.69, "VAL_C1": 1.069e-12, "VAL_C2": 1.97e-12, "VAL_G1": 1.1e-06, "VAL_G2": 1.894e-05, "VAL_G3": 4.414e-05, "VAL_G4": 5.234e-05}
+[2026-11-25 04:34:28 +   37.8s]   sim   7: Gain=96.5dB GBW=0.745MHz PM=82.7 P=123.4uW FoM=60.4 NCV=1.467  {"VAL_A1": 274.7, "VAL_A2": 61.53, "VAL_A3": 114.5, "VAL_A4": 20.67, "VAL_C1": 1.6e-12, "VAL_C2": 8.82e-13, "VAL_G1": 7.901e-06, "VAL_G2": 3.245e-05, "VAL_G3": 0.0001483, "VAL_G4": 0.000799}
+[2026-11-25 04:34:28 +   37.8s]   sim   8: Gain=82.0dB GBW=0.098MHz PM=86.5 P=7.9uW FoM=124.4 NCV=0.895  {"VAL_A1": 107.7, "VAL_A2": 19.93, "VAL_A3": 38.08, "VAL_A4": 266.8, "VAL_C1": 1.997e-12, "VAL_C2": 1.515e-13, "VAL_G1": 1.234e-06, "VAL_G2": 1.549e-05, "VAL_G3": 6.12e-06, "VAL_G4": 2.594e-05}
+[2026-11-25 04:34:28 +   37.8s]   sim   9: Gain=87.6dB GBW=2.438MHz PM=76.4 P=185.5uW FoM=131.5 NCV=2.710  {"VAL_A1": 61.6, "VAL_A2": 90.01, "VAL_A3": 91.09, "VAL_A4": 96.02, "VAL_C1": 9.118e-13, "VAL_C2": 3.32e-13, "VAL_G1": 1.578e-05, "VAL_G2": 1.025e-06, "VAL_G3": 5.67e-05, "VAL_G4": 0.001455}
+[2026-11-25 04:34:28 +   37.8s]   sim  10: Gain=114.5dB GBW=0.044MHz PM=90.7 P=429.9uW FoM=1.0 NCV=8.536  {"VAL_A1": 216.9, "VAL_A2": 233.7, "VAL_A3": 294.6, "VAL_A4": 52.2, "VAL_C1": 3.755e-12, "VAL_C2": 2.55e-13, "VAL_G1": 1.035e-06, "VAL_G2": 0.0005692, "VAL_G3": 0.0004233, "VAL_G4": 0.002019}
+[2026-11-25 04:34:28 +   37.8s]   generation 0 done (0.12s Spectre for 10 candidates)
+[2026-11-25 04:34:28 +   37.9s]   sim  11: Gain=82.2dB GBW=3.150MHz PM=-180.0 P=24.4uW FoM=1288.3 NCV=4.306  {"VAL_A1": 146.3, "VAL_A2": 49.41, "VAL_A3": 16.41, "VAL_A4": 11.27, "VAL_C1": 8.37e-13, "VAL_C2": 1.486e-13, "VAL_G1": 6.558e-06, "VAL_G2": 7.743e-05, "VAL_G3": 6.51e-06, "VAL_G4": 2.924e-05}
+[2026-11-25 04:34:28 +   37.9s]   sim  12: Gain=100.3dB GBW=2.683MHz PM=-180.0 P=7.4uW FoM=3646.8 NCV=4.273  {"VAL_A1": 299.7, "VAL_A2": 50.51, "VAL_A3": 166.1, "VAL_A4": 41.63, "VAL_C1": 1.549e-13, "VAL_C2": 1.007e-13, "VAL_G1": 1.77e-05, "VAL_G2": 8.1e-06, "VAL_G3": 7.472e-06, "VAL_G4": 2.241e-06}
+[2026-11-25 04:34:28 +   37.9s]   sim  13: Gain=105.5dB GBW=6.169MHz PM=-180.0 P=34.0uW FoM=1812.4 NCV=4.273  {"VAL_A1": 99.77, "VAL_A2": 31.9, "VAL_A3": 83.22, "VAL_A4": 71.09, "VAL_C1": 4.53e-13, "VAL_C2": 3.45e-13, "VAL_G1": 1.872e-05, "VAL_G2": 1.9e-05, "VAL_G3": 0.0002064, "VAL_G4": 1.817e-06}
+[2026-11-25 04:34:28 +   37.9s]   sim  14: Gain=93.7dB GBW=0.682MHz PM=77.3 P=13.1uW FoM=519.6 NCV=0.025  {"VAL_A1": 118.0, "VAL_A2": 11.81, "VAL_A3": 85.58, "VAL_A4": 299.6, "VAL_C1": 2.57e-13, "VAL_C2": 1.344e-13, "VAL_G1": 1.038e-06, "VAL_G2": 1.036e-05, "VAL_G3": 6.037e-05, "VAL_G4": 2.629e-05}
+[2026-11-25 04:34:28 +   37.9s]   sim  15: Gain=107.6dB GBW=0.485MHz PM=43.0 P=11.0uW FoM=440.7 NCV=0.526  {"VAL_A1": 188.4, "VAL_A2": 78.85, "VAL_A3": 31.2, "VAL_A4": 199.8, "VAL_C1": 1.415e-12, "VAL_C2": 5.387e-13, "VAL_G1": 6.659e-06, "VAL_G2": 1.441e-06, "VAL_G3": 3.868e-05, "VAL_G4": 3.677e-05}
+[2026-11-25 04:34:28 +   37.9s]   sim  16: Gain=86.5dB GBW=0.255MHz PM=-180.0 P=1.9uW FoM=1315.7 NCV=4.908  {"VAL_A1": 227.2, "VAL_A2": 40.25, "VAL_A3": 94.95, "VAL_A4": 208.2, "VAL_C1": 8.405e-13, "VAL_C2": 1.006e-12, "VAL_G1": 1.129e-06, "VAL_G2": 5.271e-06, "VAL_G3": 2.368e-06, "VAL_G4": 1.001e-06}
+[2026-11-25 04:34:28 +   37.9s]   sim  17: Gain=97.6dB GBW=1.305MHz PM=-180.0 P=5.9uW FoM=2196.0 NCV=4.273  {"VAL_A1": 134.4, "VAL_A2": 42.67, "VAL_A3": 23.33, "VAL_A4": 45.02, "VAL_C1": 4.239e-13, "VAL_C2": 1.278e-13, "VAL_G1": 6.901e-06, "VAL_G2": 1.019e-06, "VAL_G3": 3.196e-05, "VAL_G4": 1.712e-06}
+[2026-11-25 04:34:28 +   37.9s]   sim  18: Gain=101.7dB GBW=14.470MHz PM=-180.0 P=81.7uW FoM=1770.1 NCV=4.908  {"VAL_A1": 174.1, "VAL_A2": 34.38, "VAL_A3": 21.58, "VAL_A4": 45.27, "VAL_C1": 5.172e-13, "VAL_C2": 1.461e-13, "VAL_G1": 0.000114, "VAL_G2": 1.285e-05, "VAL_G3": 0.0004213, "VAL_G4": 6.138e-06}
+[2026-11-25 04:34:28 +   37.9s]   sim  19: Gain=130.3dB GBW=1.757MHz PM=13.2 P=74.5uW FoM=236.0 NCV=1.249  {"VAL_A1": 296.5, "VAL_A2": 104.8, "VAL_A3": 132.8, "VAL_A4": 204.8, "VAL_C1": 2.533e-13, "VAL_C2": 2.354e-13, "VAL_G1": 3.172e-06, "VAL_G2": 3.806e-06, "VAL_G3": 0.0005802, "VAL_G4": 2.644e-05}
+[2026-11-25 04:34:28 +   37.9s]   sim  20: Gain=95.1dB GBW=1.629MHz PM=-180.0 P=7.5uW FoM=2165.6 NCV=4.273  {"VAL_A1": 158.7, "VAL_A2": 86.05, "VAL_A3": 71.68, "VAL_A4": 71.09, "VAL_C1": 2.242e-13, "VAL_C2": 1.987e-13, "VAL_G1": 3.309e-06, "VAL_G2": 1.889e-05, "VAL_G3": 5.089e-06, "VAL_G4": 1.321e-05}
+[2026-11-25 04:34:28 +   37.9s]   generation 1 done (0.12s Spectre for 10 candidates)
+[2026-11-25 04:34:28 +   38.1s]   sim  21: Gain=116.5dB GBW=2.383MHz PM=71.0 P=113.9uW FoM=209.1 NCV=1.279  {"VAL_A1": 289.4, "VAL_A2": 163.3, "VAL_A3": 29.6, "VAL_A4": 54.47, "VAL_C1": 6.494e-13, "VAL_C2": 1.111e-13, "VAL_G1": 1.477e-05, "VAL_G2": 1.244e-06, "VAL_G3": 0.0003173, "VAL_G4": 0.0006001}
+[2026-11-25 04:34:28 +   38.1s]   sim  22: Gain=92.7dB GBW=3.383MHz PM=12.8 P=43.8uW FoM=773.1 NCV=0.767  {"VAL_A1": 78.67, "VAL_A2": 15.02, "VAL_A3": 40.94, "VAL_A4": 92.47, "VAL_C1": 1.006e-13, "VAL_C2": 1.085e-13, "VAL_G1": 2.106e-06, "VAL_G2": 2.781e-06, "VAL_G3": 0.0003538, "VAL_G4": 1.095e-06}
+[2026-11-25 04:34:28 +   38.1s]   sim  23: Gain=112.0dB GBW=3.365MHz PM=-180.0 P=66.7uW FoM=504.6 NCV=4.607  {"VAL_A1": 240.0, "VAL_A2": 149.6, "VAL_A3": 59.25, "VAL_A4": 85.38, "VAL_C1": 1.012e-13, "VAL_C2": 3.355e-13, "VAL_G1": 0.0002626, "VAL_G2": 5.226e-06, "VAL_G3": 1.442e-05, "VAL_G4": 5.718e-06}
+[2026-11-25 04:34:28 +   38.1s]   sim  24: Gain=86.4dB GBW=1.976MHz PM=-180.0 P=13.2uW FoM=1499.7 NCV=4.273  {"VAL_A1": 276.0, "VAL_A2": 60.76, "VAL_A3": 27.49, "VAL_A4": 45.88, "VAL_C1": 2.454e-13, "VAL_C2": 1.879e-13, "VAL_G1": 6.984e-06, "VAL_G2": 4.669e-05, "VAL_G3": 1.321e-06, "VAL_G4": 1.101e-06}
+[2026-11-25 04:34:28 +   38.1s]   sim  25: Gain=105.5dB GBW=2.154MHz PM=-180.0 P=10.6uW FoM=2025.0 NCV=4.273  {"VAL_A1": 95.7, "VAL_A2": 109.9, "VAL_A3": 27.01, "VAL_A4": 112.4, "VAL_C1": 1.48e-13, "VAL_C2": 2.068e-13, "VAL_G1": 1.35e-05, "VAL_G2": 1.027e-06, "VAL_G3": 5.554e-05, "VAL_G4": 4.06e-06}
+[2026-11-25 04:34:28 +   38.1s]   sim  26: Gain=96.4dB GBW=2.121MHz PM=-180.0 P=56.0uW FoM=378.8 NCV=4.393  {"VAL_A1": 295.9, "VAL_A2": 66.31, "VAL_A3": 57.22, "VAL_A4": 189.0, "VAL_C1": 1.04e-13, "VAL_C2": 1.268e-12, "VAL_G1": 0.0002218, "VAL_G2": 8.674e-06, "VAL_G3": 3.585e-06, "VAL_G4": 2.178e-06}
+[2026-11-25 04:34:28 +   38.1s]   sim  27: Gain=111.9dB GBW=1.160MHz PM=40.3 P=20.2uW FoM=574.6 NCV=0.266  {"VAL_A1": 297.8, "VAL_A2": 53.18, "VAL_A3": 174.1, "VAL_A4": 75.53, "VAL_C1": 1.299e-13, "VAL_C2": 1.298e-13, "VAL_G1": 1.264e-06, "VAL_G2": 1.845e-06, "VAL_G3": 6.465e-05, "VAL_G4": 9.736e-05}
+[2026-11-25 04:34:28 +   38.1s]   sim  28: Gain=82.5dB GBW=3.202MHz PM=-180.0 P=25.7uW FoM=1247.8 NCV=4.302  {"VAL_A1": 115.3, "VAL_A2": 13.44, "VAL_A3": 92.88, "VAL_A4": 70.87, "VAL_C1": 1.038e-13, "VAL_C2": 2.008e-13, "VAL_G1": 9.779e-05, "VAL_G2": 1.054e-06, "VAL_G3": 9.839e-06, "VAL_G4": 6.315e-06}
+[2026-11-25 04:34:28 +   38.1s]   sim  29: Gain=72.3dB GBW=0.452MHz PM=80.8 P=6.2uW FoM=724.2 NCV=0.505  {"VAL_A1": 27.55, "VAL_A2": 29.41, "VAL_A3": 37.75, "VAL_A4": 16.37, "VAL_C1": 1.063e-12, "VAL_C2": 1.071e-13, "VAL_G1": 2.739e-06, "VAL_G2": 6.147e-06, "VAL_G3": 1.272e-05, "VAL_G4": 2.146e-05}
+[2026-11-25 04:34:28 +   38.1s]   sim  30: Gain=114.5dB GBW=25.559MHz PM=-180.0 P=713.3uW FoM=358.3 NCV=17.539  {"VAL_A1": 210.2, "VAL_A2": 43.72, "VAL_A3": 58.65, "VAL_A4": 13.15, "VAL_C1": 1.467e-13, "VAL_C2": 1.062e-13, "VAL_G1": 3.4e-05, "VAL_G2": 5.328e-05, "VAL_G3": 0.005761, "VAL_G4": 8.397e-06}
+[2026-11-25 04:34:28 +   38.1s]   generation 2 done (0.13s Spectre for 10 candidates)
+[2026-11-25 04:34:29 +   38.2s]   sim  31: Gain=75.1dB GBW=0.830MHz PM=-180.0 P=7.9uW FoM=1043.9 NCV=4.389  {"VAL_A1": 99.72, "VAL_A2": 57.55, "VAL_A3": 14.73, "VAL_A4": 292.0, "VAL_C1": 1.996e-13, "VAL_C2": 2.475e-13, "VAL_G1": 3.077e-05, "VAL_G2": 1.224e-06, "VAL_G3": 1.051e-06, "VAL_G4": 1.186e-06}
+[2026-11-25 04:34:29 +   38.2s]   sim  32: Gain=94.1dB GBW=3.049MHz PM=-180.0 P=14.0uW FoM=2172.1 NCV=4.273  {"VAL_A1": 188.0, "VAL_A2": 86.38, "VAL_A3": 65.18, "VAL_A4": 22.78, "VAL_C1": 3.775e-13, "VAL_C2": 1.237e-13, "VAL_G1": 3.324e-05, "VAL_G2": 2.298e-05, "VAL_G3": 3.43e-06, "VAL_G4": 1.121e-06}
+[2026-11-25 04:34:29 +   38.2s]   sim  33: Gain=100.3dB GBW=2.241MHz PM=61.0 P=74.2uW FoM=302.0 NCV=0.484  {"VAL_A1": 253.8, "VAL_A2": 12.22, "VAL_A3": 37.27, "VAL_A4": 65.27, "VAL_C1": 1.008e-13, "VAL_C2": 2.224e-13, "VAL_G1": 1.417e-06, "VAL_G2": 9.001e-06, "VAL_G3": 0.0005462, "VAL_G4": 5.119e-05}
+[2026-11-25 04:34:29 +   38.2s]   sim  34: Gain=65.6dB GBW=2.586MHz PM=-180.0 P=13.4uW FoM=1930.5 NCV=4.501  {"VAL_A1": 94.92, "VAL_A2": 16.03, "VAL_A3": 298.7, "VAL_A4": 30.73, "VAL_C1": 1.002e-13, "VAL_C2": 1.005e-13, "VAL_G1": 5.024e-05, "VAL_G2": 1.289e-06, "VAL_G3": 1.095e-06, "VAL_G4": 7.447e-06}
+[2026-11-25 04:34:29 +   38.2s]   sim  35: Gain=79.6dB GBW=0.673MHz PM=23.6 P=4.5uW FoM=1500.9 NCV=0.672  {"VAL_A1": 254.0, "VAL_A2": 71.69, "VAL_A3": 25.69, "VAL_A4": 10.29, "VAL_C1": 5.022e-13, "VAL_C2": 5.701e-13, "VAL_G1": 4.986e-06, "VAL_G2": 1.546e-06, "VAL_G3": 1.408e-06, "VAL_G4": 2.287e-05}
+[2026-11-25 04:34:29 +   38.2s]   sim  36: Gain=109.4dB GBW=2.221MHz PM=-180.0 P=11.2uW FoM=1982.9 NCV=4.273  {"VAL_A1": 184.0, "VAL_A2": 169.2, "VAL_A3": 16.66, "VAL_A4": 90.66, "VAL_C1": 2.901e-13, "VAL_C2": 1.062e-13, "VAL_G1": 3.404e-05, "VAL_G2": 1.026e-06, "VAL_G3": 2.212e-05, "VAL_G4": 1.11e-06}
+[2026-11-25 04:34:29 +   38.2s]   sim  37: Gain=80.2dB GBW=1.311MHz PM=4.4 P=6.8uW FoM=1935.3 NCV=0.977  {"VAL_A1": 29.07, "VAL_A2": 18.43, "VAL_A3": 32.61, "VAL_A4": 78.53, "VAL_C1": 4.456e-13, "VAL_C2": 1.209e-13, "VAL_G1": 2.285e-06, "VAL_G2": 1.991e-06, "VAL_G3": 4.679e-05, "VAL_G4": 1.094e-06}
+[2026-11-25 04:34:29 +   38.2s]   sim  38: Gain=108.8dB GBW=3.042MHz PM=-180.0 P=16.1uW FoM=1883.5 NCV=4.273  {"VAL_A1": 299.9, "VAL_A2": 62.71, "VAL_A3": 16.75, "VAL_A4": 286.2, "VAL_C1": 1.179e-13, "VAL_C2": 1.023e-13, "VAL_G1": 5.791e-06, "VAL_G2": 1.898e-06, "VAL_G3": 0.0001135, "VAL_G4": 5.736e-06}
+[2026-11-25 04:34:29 +   38.2s]   sim  39: Gain=85.1dB GBW=0.707MHz PM=-180.0 P=2.3uW FoM=3027.2 NCV=4.273  {"VAL_A1": 75.89, "VAL_A2": 29.62, "VAL_A3": 18.49, "VAL_A4": 152.1, "VAL_C1": 1.037e-13, "VAL_C2": 1.925e-13, "VAL_G1": 1.021e-06, "VAL_G2": 1e-06, "VAL_G3": 1.423e-05, "VAL_G4": 1.198e-06}
+[2026-11-25 04:34:29 +   38.2s]   sim  40: Gain=81.2dB GBW=1.168MHz PM=-180.0 P=10.0uW FoM=1165.5 NCV=4.318  {"VAL_A1": 80.28, "VAL_A2": 24.95, "VAL_A3": 27.64, "VAL_A4": 31.23, "VAL_C1": 5.395e-13, "VAL_C2": 5.958e-13, "VAL_G1": 3.209e-05, "VAL_G2": 1.459e-06, "VAL_G3": 8.611e-06, "VAL_G4": 7.811e-06}
+[2026-11-25 04:34:29 +   38.2s]   generation 3 done (0.13s Spectre for 10 candidates)
+[2026-11-25 04:34:29 +   38.5s]   sim  41: Gain=113.5dB GBW=13.654MHz PM=-180.0 P=61.0uW FoM=2237.4 NCV=4.493  {"VAL_A1": 255.8, "VAL_A2": 130.3, "VAL_A3": 14.8, "VAL_A4": 162.8, "VAL_C1": 3.6e-13, "VAL_C2": 1.362e-13, "VAL_G1": 1.087e-05, "VAL_G2": 4.556e-05, "VAL_G3": 0.0003922, "VAL_G4": 3.519e-06}
+[2026-11-25 04:34:29 +   38.5s]   sim  42: Gain=96.3dB GBW=1.803MHz PM=17.0 P=145.2uW FoM=124.2 NCV=2.595  {"VAL_A1": 300.0, "VAL_A2": 30.36, "VAL_A3": 29.67, "VAL_A4": 248.1, "VAL_C1": 1.932e-13, "VAL_C2": 3.037e-13, "VAL_G1": 9.042e-06, "VAL_G2": 1.181e-05, "VAL_G3": 3.524e-06, "VAL_G4": 0.001164}
+[2026-11-25 04:34:29 +   38.5s]   sim  43: Gain=91.0dB GBW=12.559MHz PM=-180.0 P=36.2uW FoM=3468.5 NCV=4.273  {"VAL_A1": 74.49, "VAL_A2": 11.94, "VAL_A3": 57.83, "VAL_A4": 163.6, "VAL_C1": 2.827e-13, "VAL_C2": 1.001e-13, "VAL_G1": 1.332e-05, "VAL_G2": 7.152e-05, "VAL_G3": 0.0001297, "VAL_G4": 2.398e-06}
+[2026-11-25 04:34:29 +   38.5s]   sim  44: Gain=76.0dB GBW=0.730MHz PM=-180.0 P=2.9uW FoM=2501.5 NCV=4.379  {"VAL_A1": 27.34, "VAL_A2": 40.83, "VAL_A3": 10.09, "VAL_A4": 79.31, "VAL_C1": 3.004e-13, "VAL_C2": 3.925e-13, "VAL_G1": 1.769e-06, "VAL_G2": 3.085e-06, "VAL_G3": 1.302e-05, "VAL_G4": 1.601e-06}
+[2026-11-25 04:34:29 +   38.5s]   sim  45: Gain=70.8dB GBW=0.758MHz PM=-180.0 P=3.7uW FoM=2060.4 NCV=4.440  {"VAL_A1": 34.63, "VAL_A2": 77.2, "VAL_A3": 25.73, "VAL_A4": 91.59, "VAL_C1": 8.011e-13, "VAL_C2": 1.009e-13, "VAL_G1": 1.628e-06, "VAL_G2": 1.25e-05, "VAL_G3": 1.363e-06, "VAL_G4": 1.036e-06}
+[2026-11-25 04:34:29 +   38.5s]   sim  46: Gain=97.2dB GBW=2.758MHz PM=-180.0 P=52.7uW FoM=523.5 NCV=4.327  {"VAL_A1": 20.37, "VAL_A2": 91.46, "VAL_A3": 43.2, "VAL_A4": 117.3, "VAL_C1": 2.275e-13, "VAL_C2": 1.032e-13, "VAL_G1": 7.962e-06, "VAL_G2": 1e-06, "VAL_G3": 0.000419, "VAL_G4": 2.152e-06}
+[2026-11-25 04:34:29 +   38.5s]   sim  47: Gain=97.6dB GBW=4.123MHz PM=-180.0 P=11.7uW FoM=3523.1 NCV=4.273  {"VAL_A1": 98.08, "VAL_A2": 32.74, "VAL_A3": 74.95, "VAL_A4": 125.3, "VAL_C1": 3.448e-13, "VAL_C2": 1.863e-13, "VAL_G1": 1.73e-05, "VAL_G2": 1.349e-05, "VAL_G3": 3.491e-05, "VAL_G4": 1.026e-06}
+[2026-11-25 04:34:29 +   38.5s]   sim  48: Gain=94.6dB GBW=0.299MHz PM=47.0 P=30.0uW FoM=99.8 NCV=0.718  {"VAL_A1": 129.5, "VAL_A2": 19.07, "VAL_A3": 23.91, "VAL_A4": 70.46, "VAL_C1": 5.92e-13, "VAL_C2": 4.845e-13, "VAL_G1": 1.441e-06, "VAL_G2": 1.095e-06, "VAL_G3": 0.0002411, "VAL_G4": 3.55e-06}
+[2026-11-25 04:34:29 +   38.5s]   sim  49: Gain=74.6dB GBW=11.278MHz PM=-180.0 P=304.1uW FoM=370.9 NCV=9.476  {"VAL_A1": 93.71, "VAL_A2": 10.37, "VAL_A3": 74.33, "VAL_A4": 150.0, "VAL_C1": 3.947e-13, "VAL_C2": 1.184e-13, "VAL_G1": 0.001253, "VAL_G2": 9.33e-06, "VAL_G3": 5.824e-06, "VAL_G4": 2.65e-06}
+[2026-11-25 04:34:29 +   38.5s]   sim  50: Gain=88.4dB GBW=2.541MHz PM=-180.0 P=21.4uW FoM=1187.1 NCV=4.273  {"VAL_A1": 294.5, "VAL_A2": 11.68, "VAL_A3": 10.08, "VAL_A4": 172.1, "VAL_C1": 1.522e-13, "VAL_C2": 2.446e-13, "VAL_G1": 8.728e-06, "VAL_G2": 1.87e-05, "VAL_G3": 1.274e-05, "VAL_G4": 0.0001108}
+[2026-11-25 04:34:29 +   38.5s]   generation 4 done (0.22s Spectre for 10 candidates)
+[2026-11-25 04:34:29 +   38.6s]   sim  51: Gain=81.0dB GBW=3.724MHz PM=-180.0 P=31.2uW FoM=1193.0 NCV=4.320  {"VAL_A1": 85.81, "VAL_A2": 20.3, "VAL_A3": 44.93, "VAL_A4": 110.7, "VAL_C1": 2.657e-13, "VAL_C2": 1.162e-13, "VAL_G1": 0.0001187, "VAL_G2": 1.034e-06, "VAL_G3": 7.676e-06, "VAL_G4": 1.302e-05}
+[2026-11-25 04:34:29 +   38.6s]   sim  52: Gain=95.3dB GBW=4.125MHz PM=10.0 P=142.4uW FoM=289.7 NCV=2.665  {"VAL_A1": 59.93, "VAL_A2": 19.1, "VAL_A3": 55.12, "VAL_A4": 96.0, "VAL_C1": 1.303e-13, "VAL_C2": 1.77e-13, "VAL_G1": 1.546e-05, "VAL_G2": 1.621e-06, "VAL_G3": 0.001078, "VAL_G4": 7.4e-05}
+[2026-11-25 04:34:29 +   38.6s]   sim  53: Gain=89.9dB GBW=3.159MHz PM=-180.0 P=7.7uW FoM=4089.2 NCV=4.273  {"VAL_A1": 74.44, "VAL_A2": 47.6, "VAL_A3": 25.48, "VAL_A4": 70.93, "VAL_C1": 3.024e-13, "VAL_C2": 1.04e-13, "VAL_G1": 4.388e-06, "VAL_G2": 1.896e-05, "VAL_G3": 1.405e-05, "VAL_G4": 3.62e-06}
+[2026-11-25 04:34:29 +   38.6s]   sim  54: Gain=96.3dB GBW=1.202MHz PM=-180.0 P=22.9uW FoM=524.0 NCV=4.273  {"VAL_A1": 14.99, "VAL_A2": 45.12, "VAL_A3": 249.5, "VAL_A4": 177.2, "VAL_C1": 9.12e-13, "VAL_C2": 1.022e-13, "VAL_G1": 1.423e-05, "VAL_G2": 1.012e-06, "VAL_G3": 0.0001587, "VAL_G4": 1.993e-06}
+[2026-11-25 04:34:29 +   38.6s]   sim  55: Gain=86.5dB GBW=3.174MHz PM=-180.0 P=22.9uW FoM=1384.6 NCV=4.273  {"VAL_A1": 42.71, "VAL_A2": 10.07, "VAL_A3": 178.7, "VAL_A4": 296.1, "VAL_C1": 1.002e-13, "VAL_C2": 3.629e-13, "VAL_G1": 5.966e-05, "VAL_G2": 1.199e-06, "VAL_G3": 6.788e-05, "VAL_G4": 1.426e-06}
+[2026-11-25 04:34:29 +   38.6s]   sim  56: Gain=95.9dB GBW=1.805MHz PM=-180.0 P=10.5uW FoM=1722.3 NCV=4.273  {"VAL_A1": 87.39, "VAL_A2": 38.01, "VAL_A3": 65.56, "VAL_A4": 264.2, "VAL_C1": 1.83e-13, "VAL_C2": 1.019e-13, "VAL_G1": 2.921e-06, "VAL_G2": 5.651e-06, "VAL_G3": 2.883e-05, "VAL_G4": 4.135e-05}
+[2026-11-25 04:34:29 +   38.6s]   sim  57: Gain=81.4dB GBW=27.550MHz PM=-180.0 P=66.9uW FoM=4118.1 NCV=4.653  {"VAL_A1": 43.52, "VAL_A2": 23.52, "VAL_A3": 12.15, "VAL_A4": 49.57, "VAL_C1": 1.729e-13, "VAL_C2": 1.081e-13, "VAL_G1": 1.908e-05, "VAL_G2": 9.063e-05, "VAL_G3": 0.000312, "VAL_G4": 2.604e-05}
+[2026-11-25 04:34:29 +   38.6s]   sim  58: Gain=71.1dB GBW=1.957MHz PM=-180.0 P=42.1uW FoM=465.1 NCV=4.436  {"VAL_A1": 103.3, "VAL_A2": 31.9, "VAL_A3": 56.47, "VAL_A4": 107.0, "VAL_C1": 1.365e-13, "VAL_C2": 1.578e-13, "VAL_G1": 0.0001732, "VAL_G2": 1.018e-06, "VAL_G3": 1.085e-06, "VAL_G4": 1.091e-06}
+[2026-11-25 04:34:29 +   38.6s]   sim  59: Gain=73.2dB GBW=1.851MHz PM=-180.0 P=13.7uW FoM=1354.4 NCV=4.412  {"VAL_A1": 197.7, "VAL_A2": 17.56, "VAL_A3": 26.42, "VAL_A4": 221.0, "VAL_C1": 1.475e-13, "VAL_C2": 1.159e-13, "VAL_G1": 5.163e-05, "VAL_G2": 3.986e-06, "VAL_G3": 1.309e-06, "VAL_G4": 1.373e-06}
+[2026-11-25 04:34:29 +   38.6s]   sim  60: Gain=86.7dB GBW=1.811MHz PM=-180.0 P=4.8uW FoM=3776.8 NCV=4.273  {"VAL_A1": 42.2, "VAL_A2": 49.9, "VAL_A3": 18.71, "VAL_A4": 217.5, "VAL_C1": 1.692e-13, "VAL_C2": 1.607e-13, "VAL_G1": 1.347e-06, "VAL_G2": 6.372e-06, "VAL_G3": 2.288e-05, "VAL_G4": 1.649e-06}
+[2026-11-25 04:34:29 +   38.6s]   generation 5 done (0.13s Spectre for 10 candidates)
+[2026-11-25 04:34:29 +   38.7s]   sim  61: Gain=69.9dB GBW=2.256MHz PM=-180.0 P=8.1uW FoM=2802.7 NCV=4.450  {"VAL_A1": 51.88, "VAL_A2": 23.02, "VAL_A3": 15.6, "VAL_A4": 276.6, "VAL_C1": 1.015e-13, "VAL_C2": 3.571e-13, "VAL_G1": 2.175e-05, "VAL_G2": 9.518e-06, "VAL_G3": 3.087e-06, "VAL_G4": 1.475e-06}
+[2026-11-25 04:34:29 +   38.7s]   sim  62: Gain=73.9dB GBW=18.505MHz PM=1.4 P=124.0uW FoM=1491.8 NCV=2.586  {"VAL_A1": 11.45, "VAL_A2": 13.99, "VAL_A3": 56.39, "VAL_A4": 51.38, "VAL_C1": 1.741e-13, "VAL_C2": 1.546e-13, "VAL_G1": 2.25e-05, "VAL_G2": 0.0004527, "VAL_G3": 7.685e-05, "VAL_G4": 6.322e-06}
+[2026-11-25 04:34:29 +   38.7s]   sim  63: Gain=74.0dB GBW=0.213MHz PM=83.7 P=4.3uW FoM=496.2 NCV=0.825  {"VAL_A1": 21.49, "VAL_A2": 112.0, "VAL_A3": 21.98, "VAL_A4": 187.1, "VAL_C1": 1.492e-12, "VAL_C2": 1.264e-13, "VAL_G1": 1.758e-06, "VAL_G2": 8.549e-06, "VAL_G3": 2.342e-06, "VAL_G4": 1.28e-05}
+[2026-11-25 04:34:29 +   38.7s]   sim  64: Gain=73.2dB GBW=0.557MHz PM=79.2 P=8.0uW FoM=697.0 NCV=0.344  {"VAL_A1": 23.43, "VAL_A2": 38.45, "VAL_A3": 27.82, "VAL_A4": 127.7, "VAL_C1": 3.166e-13, "VAL_C2": 1.241e-13, "VAL_G1": 1.019e-06, "VAL_G2": 2.835e-05, "VAL_G3": 6.234e-06, "VAL_G4": 1.572e-06}
+[2026-11-25 04:34:29 +   38.7s]   sim  65: Gain=67.8dB GBW=3.545MHz PM=-180.0 P=27.4uW FoM=1292.9 NCV=4.475  {"VAL_A1": 23.57, "VAL_A2": 10.02, "VAL_A3": 10.97, "VAL_A4": 175.9, "VAL_C1": 2.679e-13, "VAL_C2": 1.996e-13, "VAL_G1": 9.659e-06, "VAL_G2": 3.538e-06, "VAL_G3": 0.0002009, "VAL_G4": 1.202e-06}
+[2026-11-25 04:34:29 +   38.7s]   sim  66: Gain=67.5dB GBW=1.112MHz PM=22.6 P=36.7uW FoM=302.6 NCV=0.795  {"VAL_A1": 39.07, "VAL_A2": 22.17, "VAL_A3": 36.94, "VAL_A4": 131.5, "VAL_C1": 2.941e-13, "VAL_C2": 2.903e-13, "VAL_G1": 2.068e-06, "VAL_G2": 0.0001213, "VAL_G3": 1.416e-06, "VAL_G4": 5.794e-05}
+[2026-11-25 04:34:29 +   38.7s]   sim  67: Gain=103.7dB GBW=12.295MHz PM=-180.0 P=39.5uW FoM=3113.5 NCV=4.273  {"VAL_A1": 165.5, "VAL_A2": 89.65, "VAL_A3": 10.86, "VAL_A4": 140.5, "VAL_C1": 1.961e-13, "VAL_C2": 1.93e-13, "VAL_G1": 2.321e-05, "VAL_G2": 3.607e-05, "VAL_G3": 0.0001995, "VAL_G4": 1.099e-05}
+[2026-11-25 04:34:29 +   38.7s]   sim  68: Gain=96.2dB GBW=0.942MHz PM=-180.0 P=5.8uW FoM=1616.5 NCV=4.273  {"VAL_A1": 269.3, "VAL_A2": 31.68, "VAL_A3": 10.04, "VAL_A4": 47.04, "VAL_C1": 3.258e-13, "VAL_C2": 4.485e-13, "VAL_G1": 1.756e-06, "VAL_G2": 3.836e-06, "VAL_G3": 3.263e-05, "VAL_G4": 4.765e-06}
+[2026-11-25 04:34:29 +   38.7s]   sim  69: Gain=84.4dB GBW=12.257MHz PM=-180.0 P=192.3uW FoM=637.4 NCV=7.125  {"VAL_A1": 66.39, "VAL_A2": 15.37, "VAL_A3": 17.95, "VAL_A4": 64.35, "VAL_C1": 4.906e-13, "VAL_C2": 1.632e-13, "VAL_G1": 0.0007043, "VAL_G2": 1.246e-06, "VAL_G3": 0.0001869, "VAL_G4": 4.292e-06}
+[2026-11-25 04:34:29 +   38.7s]   sim  70: Gain=76.3dB GBW=23.620MHz PM=-180.0 P=391.2uW FoM=603.8 NCV=11.199  {"VAL_A1": 13.13, "VAL_A2": 28.22, "VAL_A3": 18.85, "VAL_A4": 183.3, "VAL_C1": 2.212e-13, "VAL_C2": 8.215e-13, "VAL_G1": 0.00144, "VAL_G2": 3.686e-05, "VAL_G3": 0.0003001, "VAL_G4": 7.297e-06}
+[2026-11-25 04:34:29 +   38.7s]   generation 6 done (0.12s Spectre for 10 candidates)
+[2026-11-25 04:34:29 +   38.9s]   sim  71: Gain=89.9dB GBW=5.079MHz PM=28.5 P=32.6uW FoM=1558.3 NCV=0.482  {"VAL_A1": 73.26, "VAL_A2": 44.21, "VAL_A3": 10.18, "VAL_A4": 214.3, "VAL_C1": 1.074e-13, "VAL_C2": 2.218e-13, "VAL_G1": 1.929e-06, "VAL_G2": 3.319e-05, "VAL_G3": 0.0001805, "VAL_G4": 2.088e-05}
+[2026-11-25 04:34:29 +   38.9s]   sim  72: Gain=72.1dB GBW=7.763MHz PM=14.9 P=128.1uW FoM=606.0 NCV=2.442  {"VAL_A1": 63.34, "VAL_A2": 29.03, "VAL_A3": 77.76, "VAL_A4": 46.13, "VAL_C1": 7.128e-13, "VAL_C2": 2.365e-13, "VAL_G1": 4.036e-05, "VAL_G2": 0.0002625, "VAL_G3": 8.431e-06, "VAL_G4": 0.0004533}
+[2026-11-25 04:34:29 +   38.9s]   sim  73: Gain=92.3dB GBW=7.165MHz PM=-180.0 P=76.7uW FoM=934.2 NCV=4.807  {"VAL_A1": 45.8, "VAL_A2": 69.91, "VAL_A3": 14.13, "VAL_A4": 236.9, "VAL_C1": 1.251e-13, "VAL_C2": 1.918e-12, "VAL_G1": 1.024e-05, "VAL_G2": 0.0002269, "VAL_G3": 0.0001453, "VAL_G4": 1.947e-05}
+[2026-11-25 04:34:29 +   38.9s]   sim  74: Gain=104.2dB GBW=3.174MHz PM=-180.0 P=14.2uW FoM=2235.0 NCV=4.273  {"VAL_A1": 198.0, "VAL_A2": 30.32, "VAL_A3": 40.23, "VAL_A4": 147.1, "VAL_C1": 2.473e-13, "VAL_C2": 3.326e-13, "VAL_G1": 2.407e-06, "VAL_G2": 1.551e-05, "VAL_G3": 8.148e-05, "VAL_G4": 1.005e-06}
+[2026-11-25 04:34:29 +   38.9s]   sim  75: Gain=83.9dB GBW=8.372MHz PM=-180.0 P=63.4uW FoM=1321.3 NCV=4.553  {"VAL_A1": 84.56, "VAL_A2": 29.92, "VAL_A3": 10.41, "VAL_A4": 255.2, "VAL_C1": 1.493e-13, "VAL_C2": 3.863e-13, "VAL_G1": 1.194e-05, "VAL_G2": 0.0002438, "VAL_G3": 1.537e-05, "VAL_G4": 1.053e-06}
+[2026-11-25 04:34:29 +   38.9s]   sim  76: Gain=117.5dB GBW=6.816MHz PM=76.2 P=235.7uW FoM=289.2 NCV=3.713  {"VAL_A1": 155.8, "VAL_A2": 104.3, "VAL_A3": 47.39, "VAL_A4": 188.0, "VAL_C1": 7.036e-13, "VAL_C2": 2.495e-13, "VAL_G1": 2.705e-05, "VAL_G2": 6.482e-05, "VAL_G3": 0.001755, "VAL_G4": 2.497e-05}
+[2026-11-25 04:34:29 +   38.9s]   sim  77: Gain=74.3dB GBW=0.282MHz PM=-180.0 P=2.6uW FoM=1098.4 NCV=4.996  {"VAL_A1": 68.79, "VAL_A2": 31.03, "VAL_A3": 12.1, "VAL_A4": 90.45, "VAL_C1": 9.013e-13, "VAL_C2": 9.128e-13, "VAL_G1": 7.628e-06, "VAL_G2": 1.023e-06, "VAL_G3": 3.019e-06, "VAL_G4": 1.088e-06}
+[2026-11-25 04:34:29 +   38.9s]   sim  78: Gain=109.7dB GBW=3.585MHz PM=-180.0 P=21.6uW FoM=1662.8 NCV=4.273  {"VAL_A1": 72.2, "VAL_A2": 104.5, "VAL_A3": 55.75, "VAL_A4": 226.0, "VAL_C1": 3.002e-13, "VAL_C2": 2.846e-13, "VAL_G1": 6.551e-06, "VAL_G2": 8.007e-06, "VAL_G3": 0.000149, "VAL_G4": 1.54e-06}
+[2026-11-25 04:34:29 +   38.9s]   sim  79: Gain=110.5dB GBW=1.298MHz PM=15.3 P=148.1uW FoM=87.6 NCV=2.685  {"VAL_A1": 167.2, "VAL_A2": 138.7, "VAL_A3": 14.62, "VAL_A4": 113.5, "VAL_C1": 4.35e-13, "VAL_C2": 1.684e-12, "VAL_G1": 1.29e-05, "VAL_G2": 4.602e-06, "VAL_G3": 0.00118, "VAL_G4": 1.906e-05}
+[2026-11-25 04:34:29 +   38.9s]   sim  80: Gain=82.5dB GBW=2.548MHz PM=61.6 P=55.4uW FoM=459.7 NCV=0.138  {"VAL_A1": 43.61, "VAL_A2": 20.55, "VAL_A3": 16.22, "VAL_A4": 144.7, "VAL_C1": 1.27e-13, "VAL_C2": 6.643e-13, "VAL_G1": 1.818e-06, "VAL_G2": 6.916e-05, "VAL_G3": 0.0002374, "VAL_G4": 8.251e-05}
+[2026-11-25 04:34:29 +   38.9s]   generation 7 done (0.12s Spectre for 10 candidates)
+[2026-11-25 04:34:29 +   39.0s]   sim  81: Gain=117.3dB GBW=0.399MHz PM=88.8 P=54.3uW FoM=73.5 NCV=0.516  {"VAL_A1": 295.8, "VAL_A2": 101.0, "VAL_A3": 26.09, "VAL_A4": 161.4, "VAL_C1": 4.342e-13, "VAL_C2": 2.803e-13, "VAL_G1": 1.087e-06, "VAL_G2": 3.631e-05, "VAL_G3": 0.0003763, "VAL_G4": 1.124e-06}
+[2026-11-25 04:34:29 +   39.0s]   sim  82: Gain=86.7dB GBW=2.044MHz PM=-180.0 P=14.5uW FoM=1408.2 NCV=4.273  {"VAL_A1": 88.45, "VAL_A2": 26.74, "VAL_A3": 10.0, "VAL_A4": 63.6, "VAL_C1": 1e-13, "VAL_C2": 3.455e-13, "VAL_G1": 7.023e-06, "VAL_G2": 1.278e-06, "VAL_G3": 0.0001031, "VAL_G4": 1.24e-06}
+[2026-11-25 04:34:29 +   39.0s]   sim  83: Gain=90.7dB GBW=1.911MHz PM=85.2 P=167.5uW FoM=114.0 NCV=2.351  {"VAL_A1": 192.5, "VAL_A2": 15.34, "VAL_A3": 11.7, "VAL_A4": 230.5, "VAL_C1": 3.185e-13, "VAL_C2": 1.707e-13, "VAL_G1": 3.828e-06, "VAL_G2": 3.107e-05, "VAL_G3": 0.001324, "VAL_G4": 1.952e-06}
+[2026-11-25 04:34:29 +   39.0s]   sim  84: Gain=116.0dB GBW=1.786MHz PM=70.2 P=899.8uW FoM=19.8 NCV=16.997  {"VAL_A1": 173.1, "VAL_A2": 163.1, "VAL_A3": 22.43, "VAL_A4": 33.73, "VAL_C1": 1.214e-13, "VAL_C2": 5.234e-13, "VAL_G1": 1.438e-06, "VAL_G2": 2.728e-05, "VAL_G3": 0.007419, "VAL_G4": 2.227e-05}
+[2026-11-25 04:34:29 +   39.0s]   sim  85: Gain=104.8dB GBW=0.428MHz PM=7.0 P=9.4uW FoM=454.7 NCV=1.261  {"VAL_A1": 169.3, "VAL_A2": 52.36, "VAL_A3": 27.31, "VAL_A4": 280.3, "VAL_C1": 3.378e-13, "VAL_C2": 7.702e-13, "VAL_G1": 1.985e-06, "VAL_G2": 1.051e-06, "VAL_G3": 7.039e-05, "VAL_G4": 1.927e-06}
+[2026-11-25 04:34:29 +   39.0s]   sim  86: Gain=90.6dB GBW=3.290MHz PM=67.6 P=38.0uW FoM=865.8 NCV=0.000  {"VAL_A1": 68.01, "VAL_A2": 19.34, "VAL_A3": 28.34, "VAL_A4": 153.0, "VAL_C1": 2.423e-13, "VAL_C2": 1e-13, "VAL_G1": 4.151e-06, "VAL_G2": 8.15e-06, "VAL_G3": 0.0002904, "VAL_G4": 1.667e-06}
+[2026-11-25 04:34:29 +   39.0s]   sim  87: Gain=87.2dB GBW=0.526MHz PM=-180.0 P=1.9uW FoM=2702.0 NCV=4.521  {"VAL_A1": 212.6, "VAL_A2": 25.42, "VAL_A3": 17.75, "VAL_A4": 180.7, "VAL_C1": 2.872e-13, "VAL_C2": 2.889e-13, "VAL_G1": 1.107e-06, "VAL_G2": 2.922e-06, "VAL_G3": 5.545e-06, "VAL_G4": 2.63e-06}
+[2026-11-25 04:34:29 +   39.0s]   sim  88: Gain=96.6dB GBW=1.183MHz PM=-180.0 P=8.0uW FoM=1483.4 NCV=4.273  {"VAL_A1": 83.27, "VAL_A2": 71.06, "VAL_A3": 14.32, "VAL_A4": 197.9, "VAL_C1": 1.276e-13, "VAL_C2": 3.95e-13, "VAL_G1": 1.346e-06, "VAL_G2": 2.623e-06, "VAL_G3": 5.74e-05, "VAL_G4": 1.095e-06}
+[2026-11-25 04:34:29 +   39.0s]   sim  89: Gain=85.2dB GBW=1.541MHz PM=-180.0 P=5.8uW FoM=2674.9 NCV=4.273  {"VAL_A1": 103.5, "VAL_A2": 17.26, "VAL_A3": 18.36, "VAL_A4": 88.88, "VAL_C1": 1.326e-13, "VAL_C2": 1.587e-13, "VAL_G1": 6.082e-06, "VAL_G2": 1.159e-06, "VAL_G3": 2.394e-05, "VAL_G4": 9.579e-06}
+[2026-11-25 04:34:29 +   39.0s]   sim  90: Gain=81.2dB GBW=0.873MHz PM=-180.0 P=4.1uW FoM=2154.2 NCV=4.317  {"VAL_A1": 78.62, "VAL_A2": 25.15, "VAL_A3": 16.87, "VAL_A4": 297.0, "VAL_C1": 3.803e-13, "VAL_C2": 2.409e-13, "VAL_G1": 9.143e-06, "VAL_G2": 1.495e-06, "VAL_G3": 8.729e-06, "VAL_G4": 3.781e-06}
+[2026-11-25 04:34:29 +   39.0s]   generation 8 done (0.13s Spectre for 10 candidates)
+[2026-11-25 04:34:29 +   39.2s]   sim  91: Gain=81.6dB GBW=0.314MHz PM=-180.0 P=2.8uW FoM=1139.8 NCV=4.864  {"VAL_A1": 226.1, "VAL_A2": 30.48, "VAL_A3": 22.09, "VAL_A4": 44.79, "VAL_C1": 7.069e-13, "VAL_C2": 5.777e-13, "VAL_G1": 1.689e-06, "VAL_G2": 5.039e-06, "VAL_G3": 1.942e-06, "VAL_G4": 7.562e-06}
+[2026-11-25 04:34:29 +   39.2s]   sim  92: Gain=69.3dB GBW=0.865MHz PM=-180.0 P=19.4uW FoM=444.6 NCV=4.458  {"VAL_A1": 125.7, "VAL_A2": 10.04, "VAL_A3": 12.43, "VAL_A4": 249.7, "VAL_C1": 1.707e-13, "VAL_C2": 1.593e-12, "VAL_G1": 1.031e-06, "VAL_G2": 7.129e-05, "VAL_G3": 1.006e-06, "VAL_G4": 1.643e-05}
+[2026-11-25 04:34:29 +   39.2s]   sim  93: Gain=64.4dB GBW=0.155MHz PM=-180.0 P=1.2uW FoM=1298.0 NCV=5.293  {"VAL_A1": 44.76, "VAL_A2": 36.49, "VAL_A3": 10.22, "VAL_A4": 116.8, "VAL_C1": 7.276e-13, "VAL_C2": 4.436e-13, "VAL_G1": 1.252e-06, "VAL_G2": 1.329e-06, "VAL_G3": 1.053e-06, "VAL_G4": 3.748e-06}
+[2026-11-25 04:34:29 +   39.2s]   sim  94: Gain=82.3dB GBW=1.838MHz PM=-180.0 P=20.5uW FoM=895.6 NCV=4.305  {"VAL_A1": 300.0, "VAL_A2": 27.3, "VAL_A3": 62.24, "VAL_A4": 95.57, "VAL_C1": 1.05e-12, "VAL_C2": 4.61e-13, "VAL_G1": 6.811e-05, "VAL_G2": 3.428e-06, "VAL_G3": 1.071e-06, "VAL_G4": 2.685e-05}
+[2026-11-25 04:34:29 +   39.2s]   sim  95: Gain=94.3dB GBW=1.822MHz PM=-180.0 P=11.0uW FoM=1659.7 NCV=4.273  {"VAL_A1": 299.1, "VAL_A2": 56.3, "VAL_A3": 10.51, "VAL_A4": 222.1, "VAL_C1": 1.093e-13, "VAL_C2": 1.35e-13, "VAL_G1": 3.998e-05, "VAL_G2": 2.647e-06, "VAL_G3": 4.374e-06, "VAL_G4": 1.829e-06}
+[2026-11-25 04:34:29 +   39.2s]   sim  96: Gain=86.6dB GBW=0.801MHz PM=-180.0 P=4.7uW FoM=1686.5 NCV=4.273  {"VAL_A1": 172.2, "VAL_A2": 34.24, "VAL_A3": 13.96, "VAL_A4": 289.2, "VAL_C1": 2.191e-13, "VAL_C2": 5.36e-13, "VAL_G1": 1.034e-06, "VAL_G2": 1.509e-05, "VAL_G3": 4.822e-06, "VAL_G4": 2.496e-06}
+[2026-11-25 04:34:29 +   39.2s]   sim  97: Gain=85.1dB GBW=0.460MHz PM=-180.0 P=2.4uW FoM=1912.3 NCV=4.616  {"VAL_A1": 155.4, "VAL_A2": 19.61, "VAL_A3": 10.02, "VAL_A4": 184.2, "VAL_C1": 1.181e-13, "VAL_C2": 6.707e-13, "VAL_G1": 1.354e-06, "VAL_G2": 1.007e-06, "VAL_G3": 1.419e-05, "VAL_G4": 1.124e-06}
+[2026-11-25 04:34:29 +   39.2s]   sim  98: Gain=94.7dB GBW=0.564MHz PM=4.4 P=12.8uW FoM=439.1 NCV=1.115  {"VAL_A1": 29.75, "VAL_A2": 60.77, "VAL_A3": 44.72, "VAL_A4": 298.0, "VAL_C1": 6.183e-13, "VAL_C2": 7.348e-13, "VAL_G1": 5.837e-06, "VAL_G2": 1.016e-06, "VAL_G3": 9.209e-05, "VAL_G4": 1.264e-06}
+[2026-11-25 04:34:29 +   39.2s]   sim  99: Gain=78.2dB GBW=0.204MHz PM=-180.0 P=1.3uW FoM=1630.2 NCV=5.061  {"VAL_A1": 247.8, "VAL_A2": 32.21, "VAL_A3": 32.89, "VAL_A4": 284.6, "VAL_C1": 1.251e-12, "VAL_C2": 3.256e-13, "VAL_G1": 2.101e-06, "VAL_G2": 1.98e-06, "VAL_G3": 1.017e-06, "VAL_G4": 1.255e-06}
+[2026-11-25 04:34:29 +   39.2s]   sim 100: Gain=79.1dB GBW=1.299MHz PM=-180.0 P=6.1uW FoM=2138.8 NCV=4.342  {"VAL_A1": 131.9, "VAL_A2": 15.13, "VAL_A3": 48.73, "VAL_A4": 71.55, "VAL_C1": 1.001e-13, "VAL_C2": 2.7e-13, "VAL_G1": 1.007e-06, "VAL_G2": 1.979e-05, "VAL_G3": 4.949e-06, "VAL_G4": 4.043e-06}
+[2026-11-25 04:34:29 +   39.2s]   generation 9 done (0.13s Spectre for 10 candidates)
+[2026-11-25 04:34:29 +   39.2s] Optimized design 0:
+{
+  "params": {
+    "VAL_A1": 68.0132144273158,
+    "VAL_A2": 19.33832615732208,
+    "VAL_A3": 28.342519984319498,
+    "VAL_A4": 153.0247109341617,
+    "VAL_C1": 2.4228937094807507e-13,
+    "VAL_C2": 1.0000074604107121e-13,
+    "VAL_G1": 4.151307025581375e-06,
+    "VAL_G2": 8.149961390054076e-06,
+    "VAL_G3": 0.0002904278395483211,
+    "VAL_G4": 1.6668119555142357e-06
+  },
+  "metrics": {
+    "gain_dB": 90.61438848678546,
+    "gbw_MHz": 3.2901899059295334,
+    "pm_deg": 67.6492749062322,
+    "n_unity_crossings": 1,
+    "cl_stable": true,
+    "power_uW": 38.003662600212756,
+    "noise_nV": 103.16305707054764,
+    "fom": 865.7560037150508,
+    "ncv": 0.0
+  }
+}
+[2026-11-25 04:34:29 +   39.2s] === Design decision ===
+[2026-11-25 04:34:34 +   43.4s] Decider Agent LLM call 1 (4.3s)
+[2026-11-25 04:34:34 +   43.4s] Decider Agent raw response:
+{"design_quality": "Design id 0 (NMCF) satisfies all constraints: Gain = 90.6144 dB > 85 dB, GBW = 3.2902 MHz > 0.7 MHz, PM = 67.6493 deg > 55 deg, Power = 38.0037 uW < 50 uW. NCV = 0.0. FoM = 3.2902 * 10 / 0.0380037 = 865.756.", "design_comparison": "Design id 0 is the only design so far, so nothing else competes with it. It has the lowest NCV (0.0) and a FoM of 865.756, which makes it the current best design.", "current_best_design_id": 0, "backtracking": "No"}
+[2026-11-25 04:34:34 +   43.4s] Decider: current best design = 0 (NMCF), backtracking = False
+[2026-11-25 04:34:34 +   43.4s] === Topology modification 1/3 ===
+[2026-11-25 04:34:42 +   51.9s] Modifier Agent LLM call 1 (8.4s)
+[2026-11-25 04:34:42 +   51.9s] Modifier Agent raw response:
+{"metric_comparison": "All constraints are satisfied. Gain is 90.61 dB against a spec of >85 dB, a 5.6 dB margin. GBW is 3.29 MHz against >0.7 MHz, about 4.7x margin. PM is 67.65 degrees against >55 degrees, a 12.6 degree margin. Power is 38.00 uW against <50 uW, a 12 uW margin. FoM is 865.76. Because no constraint is violated, the goal is to raise FoM, which means raising GBW without adding power.", "metrics_to_improve": ["fom", "gbw_MHz"], "selected_path": "RC(v1,vout)", "reasons": "FoM is GBW times CL divided by Power. With CL fixed, it improves fastest when GBW rises while power stays the same. RC(v1,vout) adds a series resistor to the outer Miller capacitor. This moves the RHP zero to the LHP, or uses it to cancel a non-dominant pole. That raises GBW and slightly raises PM, with no change to Gain or Power. The 12.6 degree PM margin makes it reasonable to push GBW higher. The candidates that cost power are a poor fit for FoM: GM(vin->v2,-) and GM(vin->vout,+) both need extra input-pair current, and DFC(v2) adds power. RC(v2,vout) mainly acts on the inner loop, and RC(v2,0) mainly helps PM, which is not the limiting factor. RC(v1,vout) acts directly on the dominant-pole and zero placement that set GBW, at no power cost.", "design_structure": "Main stages: S1 vin->v1 (-), S2 v1->v2 (+), S3 v2->vout (-). Compensation paths: RC(v1,vout), C(v2,vout), GM(v1->vout,-). C(v1,vout) was removed because RC(v1,vout) uses the same node pair."}
+[2026-11-25 04:34:42 +   51.9s] Modifier selected RC(v1,vout) for ['fom', 'gbw_MHz']; new structure ['C(v2,vout)', 'GM(v1->vout,-)', 'RC(v1,vout)']
+[2026-11-25 04:34:42 +   51.9s] === Circuit analysis (NMCF + RC(v1,vout)) ===
+[2026-11-25 04:34:54 +   63.6s] Analyzer Agent LLM call 1 (11.7s)
+[2026-11-25 04:34:54 +   63.6s] Analyzer Agent raw response:
+{"netlist": ["G1 (v1 0 vin 0) vccs gm=VAL_G1", "RO1 (v1 0) resistor r=VAL_A1/VAL_G1", "CO1 (v1 0) capacitor c=COUT(VAL_G1,VAL_A1)", "G2 (0 v2 v1 0) vccs gm=VAL_G2", "RO2 (v2 0) resistor r=VAL_A2/VAL_G2", "CO2 (v2 0) capacitor c=COUT(VAL_G2,VAL_A2)", "CI2 (v1 0) capacitor c=CIN(VAL_G2,VAL_A2)", "G3 (vout 0 v2 0) vccs gm=VAL_G3", "RO3 (vout 0) resistor r=VAL_A3/VAL_G3", "CO3 (vout 0) capacitor c=COUT(VAL_G3,VAL_A3)", "CI3 (v2 0) capacitor c=CIN(VAL_G3,VAL_A3)", "C1 (v2 vout) capacitor c=VAL_C1", "G4 (vout 0 v1 0) vccs gm=VAL_G4", "RO4 (vout 0) resistor r=VAL_A4/VAL_G4", "CO4 (vout 0) capacitor c=COUT(VAL_G4,VAL_A4)", "CI4 (v1 0) capacitor c=CIN(VAL_G4,VAL_A4)", "RC2_R (v1 x2) resistor r=VAL_R2", "RC2_C (x2 vout) capacitor c=VAL_C2"], "design_parameters": ["VAL_G1", "VAL_A1", "VAL_G2", "VAL_A2", "VAL_G3", "VAL_A3", "VAL_C1", "VAL_G4", "VAL_A4", "VAL_R2", "VAL_C2"], "parameter_bounds": {"VAL_G1": [1e-6, 1e-2], "VAL_A1": [10, 300], "VAL_G2": [1e-6, 1e-2], "VAL_A2": [10, 300], "VAL_G3": [1e-6, 1e-2], "VAL_A3": [10, 300], "VAL_C1": [1e-13, 5e-12], "VAL_G4": [1e-6, 1e-2], "VAL_A4": [10, 300], "VAL_R2": [100, 1e6], "VAL_C2": [1e-13, 5e-12]}}
+[2026-11-25 04:34:55 +   64.4s] Netlist:
+G1 (v1 0 vin 0) vccs gm=VAL_G1
+RO1 (v1 0) resistor r=VAL_A1/VAL_G1
+CO1 (v1 0) capacitor c=COUT(VAL_G1,VAL_A1)
+G2 (0 v2 v1 0) vccs gm=VAL_G2
+RO2 (v2 0) resistor r=VAL_A2/VAL_G2
+CO2 (v2 0) capacitor c=COUT(VAL_G2,VAL_A2)
+CI2 (v1 0) capacitor c=CIN(VAL_G2,VAL_A2)
+G3 (vout 0 v2 0) vccs gm=VAL_G3
+RO3 (vout 0) resistor r=VAL_A3/VAL_G3
+CO3 (vout 0) capacitor c=COUT(VAL_G3,VAL_A3)
+CI3 (v2 0) capacitor c=CIN(VAL_G3,VAL_A3)
+C1 (v2 vout) capacitor c=VAL_C1
+G4 (vout 0 v1 0) vccs gm=VAL_G4
+RO4 (vout 0) resistor r=VAL_A4/VAL_G4
+CO4 (vout 0) capacitor c=COUT(VAL_G4,VAL_A4)
+CI4 (v1 0) capacitor c=CIN(VAL_G4,VAL_A4)
+RC2_R (v1 x2) resistor r=VAL_R2
+RC2_C (x2 vout) capacitor c=VAL_C2
+[2026-11-25 04:34:55 +   64.4s] Parameter bounds:
+{
+  "VAL_A1": [
+    10.0,
+    300.0
+  ],
+  "VAL_A2": [
+    10.0,
+    300.0
+  ],
+  "VAL_A3": [
+    10.0,
+    300.0
+  ],
+  "VAL_A4": [
+    10.0,
+    300.0
+  ],
+  "VAL_C1": [
+    1e-13,
+    5e-12
+  ],
+  "VAL_C2": [
+    1e-13,
+    5e-12
+  ],
+  "VAL_G1": [
+    1e-06,
+    0.01
+  ],
+  "VAL_G2": [
+    1e-06,
+    0.01
+  ],
+  "VAL_G3": [
+    1e-06,
+    0.01
+  ],
+  "VAL_G4": [
+    1e-06,
+    0.01
+  ],
+  "VAL_R2": [
+    100.0,
+    1000000.0
+  ]
+}
+[2026-11-25 04:34:55 +   64.4s] === Parameter tuning (NMCF + RC(v1,vout)) ===
+[2026-11-25 04:35:08 +   77.9s] Sizer Agent LLM call 1 (13.5s)
+[2026-11-25 04:35:08 +   77.9s] Sizer Agent raw response:
+{"initial_values": {"VAL_A1": 68.0, "VAL_A2": 19.3, "VAL_A3": 28.3, "VAL_A4": 153.0, "VAL_C1": 2.4e-13, "VAL_C2": 2.0e-13, "VAL_G1": 4.2e-06, "VAL_G2": 8.2e-06, "VAL_G3": 0.00027, "VAL_G4": 1.7e-06, "VAL_R2": 50000.0}, "sigma0": 0.15, "reasoning": "Warm-start from the previous NMCF design, which met every spec with margin: 90.6 dB gain, 3.29 MHz GBW, 67.6 deg PM, 38 uW power and FoM about 866. Because it is already feasible, a small sigma0 of 0.15 keeps the search near it. Assumed parameter mapping (not given in the inputs): C1 is the Miller cap C(v2,vout); C2 and R2 form the series RC branch (v1,vout); G4 is the feedforward GM(v1->vout,-). If this mapping is wrong, the warm start is less reliable and a larger sigma0 may be needed. The intrinsic gains A1-A4 stay at the previous values, so DC gain is about 90 dB with 10 kHz-level output poles set by RL=1 MOhm and the stage resistances. GBW is roughly gm1/(2*pi*C1) = 4.2u/(2*pi*0.24p), about 2.8 MHz, well above the 0.7 MHz spec. G3 sets the output pole gm3/CL; at 270 uS against 10 pF this is about 4.3 MHz. G3 was trimmed slightly from 290 uS to 270 uS to save power. This leaves the output pole only about 1.5x above GBW, so the RC branch must recover phase margin. Power check: P = 1.8/15*(2*G1 + 2*G2 + G3 + G4) = 0.12*(8.4 + 16.4 + 270 + 1.7) uW, about 35.6 uW, under the 50 uW limit. The new RC branch uses R2 = 50 kOhm and C2 = 0.2 pF. This places a left-half-plane zero at 1/(2*pi*R2*C2), about 16 MHz. Its purpose is to cancel the right-half-plane zero from the inner path and add phase lead, which should help PM if G3 is reduced further. The optimizer can then trade G3 and C1 against GBW and power to raise FoM."}
+[2026-11-25 04:35:08 +   77.9s] Sizer configuration:
+{
+  "initial_values": {
+    "VAL_A1": 68.0,
+    "VAL_A2": 19.3,
+    "VAL_A3": 28.3,
+    "VAL_A4": 153.0,
+    "VAL_C1": 2.4e-13,
+    "VAL_C2": 2e-13,
+    "VAL_G1": 4.2e-06,
+    "VAL_G2": 8.2e-06,
+    "VAL_G3": 0.00027,
+    "VAL_G4": 1.7e-06,
+    "VAL_R2": 50000.0
+  },
+  "sigma0": 0.15,
+  "reasoning": "Warm-start from the previous NMCF design, which met every spec with margin: 90.6 dB gain, 3.29 MHz GBW, 67.6 deg PM, 38 uW power and FoM about 866. Because it is already feasible, a small sigma0 of 0.15 keeps the search near it. Assumed parameter mapping (not given in the inputs): C1 is the Miller cap C(v2,vout); C2 and R2 form the series RC branch (v1,vout); G4 is the feedforward GM(v1->vout,-). If this mapping is wrong, the warm start is less reliable and a larger sigma0 may be needed. The intrinsic gains A1-A4 stay at the previous values, so DC gain is about 90 dB with 10 kHz-level output poles set by RL=1 MOhm and the stage resistances. GBW is roughly gm1/(2*pi*C1) = 4.2u/(2*pi*0.24p), about 2.8 MHz, well above the 0.7 MHz spec. G3 sets the output pole gm3/CL; at 270 uS against 10 pF this is about 4.3 MHz. G3 was trimmed slightly from 290 uS to 270 uS to save power. This leaves the output pole only about 1.5x above GBW, so the RC branch must recover phase margin. Power check: P = 1.8/15*(2*G1 + 2*G2 + G3 + G4) = 0.12*(8.4 + 16.4 + 270 + 1.7) uW, about 35.6 uW, under the 50 uW limit. The new RC branch uses R2 = 50 kOhm and C2 = 0.2 pF. This places a left-half-plane zero at 1/(2*pi*R2*C2), about 16 MHz. Its purpose is to cancel the right-half-plane zero from the inner path and add phase lead, which should help PM if G3 is reduced further. The optimizer can then trade G3 and C1 against GBW and power to raise FoM."
+}
+[2026-11-25 04:35:09 +   78.5s]   sim   1: Gain=87.8dB GBW=8.755MHz PM=-180.0 P=135.8uW FoM=644.8 NCV=5.988  {"VAL_A1": 47.96, "VAL_A2": 12.77, "VAL_A3": 41.52, "VAL_A4": 144.6, "VAL_C1": 1.008e-13, "VAL_C2": 1.618e-13, "VAL_G1": 3.75e-05, "VAL_G2": 1.878e-06, "VAL_G3": 0.001052, "VAL_G4": 1.015e-06, "VAL_R2": 50540.0}
+[2026-11-25 04:35:09 +   78.5s]   sim   2: Gain=95.6dB GBW=6.162MHz PM=8.5 P=163.0uW FoM=378.1 NCV=3.105  {"VAL_A1": 91.75, "VAL_A2": 33.79, "VAL_A3": 19.66, "VAL_A4": 108.6, "VAL_C1": 2.018e-13, "VAL_C2": 1.199e-13, "VAL_G1": 1.361e-05, "VAL_G2": 3.095e-06, "VAL_G3": 0.001323, "VAL_G4": 2.262e-06, "VAL_R2": 30040.0}
+[2026-11-25 04:35:09 +   78.5s]   sim   3: Gain=82.2dB GBW=5.979MHz PM=-180.0 P=30.0uW FoM=1992.6 NCV=4.306  {"VAL_A1": 35.05, "VAL_A2": 10.17, "VAL_A3": 44.48, "VAL_A4": 211.5, "VAL_C1": 4.377e-13, "VAL_C2": 2.751e-13, "VAL_G1": 8.292e-06, "VAL_G2": 1.589e-05, "VAL_G3": 0.0001937, "VAL_G4": 7.945e-06, "VAL_R2": 231400.0}
+[2026-11-25 04:35:09 +   78.5s]   sim   4: Gain=74.4dB GBW=1.512MHz PM=-180.0 P=4.2uW FoM=3593.1 NCV=4.398  {"VAL_A1": 31.36, "VAL_A2": 10.39, "VAL_A3": 80.84, "VAL_A4": 78.34, "VAL_C1": 1.001e-13, "VAL_C2": 1.863e-13, "VAL_G1": 1.201e-06, "VAL_G2": 4.797e-06, "VAL_G3": 2.041e-05, "VAL_G4": 2.673e-06, "VAL_R2": 31330.0}
+[2026-11-25 04:35:09 +   78.5s]   sim   5: Gain=87.8dB GBW=2.938MHz PM=72.3 P=59.4uW FoM=494.9 NCV=0.187  {"VAL_A1": 31.56, "VAL_A2": 21.32, "VAL_A3": 39.74, "VAL_A4": 227.3, "VAL_C1": 4.553e-13, "VAL_C2": 1.642e-13, "VAL_G1": 2.583e-06, "VAL_G2": 1.392e-05, "VAL_G3": 0.0004601, "VAL_G4": 1.675e-06, "VAL_R2": 175700.0}
+[2026-11-25 04:35:09 +   78.5s]   sim   6: Gain=85.9dB GBW=13.194MHz PM=48.8 P=230.4uW FoM=572.7 NCV=3.721  {"VAL_A1": 76.39, "VAL_A2": 23.13, "VAL_A3": 11.21, "VAL_A4": 136.9, "VAL_C1": 2.091e-13, "VAL_C2": 1.56e-13, "VAL_G1": 1.42e-05, "VAL_G2": 1.054e-05, "VAL_G3": 0.001869, "VAL_G4": 1.008e-06, "VAL_R2": 112000.0}
+[2026-11-25 04:35:09 +   78.5s]   sim   7: Gain=95.7dB GBW=2.172MHz PM=5.4 P=35.7uW FoM=608.0 NCV=0.902  {"VAL_A1": 64.78, "VAL_A2": 24.36, "VAL_A3": 46.85, "VAL_A4": 78.7, "VAL_C1": 3.85e-13, "VAL_C2": 1.004e-13, "VAL_G1": 3.285e-06, "VAL_G2": 2.764e-06, "VAL_G3": 0.0002666, "VAL_G4": 1.896e-05, "VAL_R2": 39070.0}
+[2026-11-25 04:35:09 +   78.5s]   sim   8: Gain=98.9dB GBW=5.034MHz PM=15.2 P=158.8uW FoM=317.1 NCV=2.899  {"VAL_A1": 117.0, "VAL_A2": 26.43, "VAL_A3": 29.23, "VAL_A4": 197.3, "VAL_C1": 2.938e-13, "VAL_C2": 1.585e-13, "VAL_G1": 1.122e-05, "VAL_G2": 4.953e-06, "VAL_G3": 0.001287, "VAL_G4": 3.708e-06, "VAL_R2": 27830.0}
+[2026-11-25 04:35:09 +   78.5s]   sim   9: Gain=84.4dB GBW=1.877MHz PM=90.6 P=126.0uW FoM=149.0 NCV=1.526  {"VAL_A1": 62.95, "VAL_A2": 16.32, "VAL_A3": 16.41, "VAL_A4": 275.6, "VAL_C1": 1.71e-13, "VAL_C2": 1.62e-13, "VAL_G1": 1.909e-06, "VAL_G2": 7.49e-05, "VAL_G3": 0.0008914, "VAL_G4": 4.577e-06, "VAL_R2": 29020.0}
+[2026-11-25 04:35:09 +   78.5s]   sim  10: Gain=82.7dB GBW=2.221MHz PM=-180.0 P=13.8uW FoM=1609.4 NCV=4.300  {"VAL_A1": 79.35, "VAL_A2": 15.83, "VAL_A3": 35.12, "VAL_A4": 255.8, "VAL_C1": 1.913e-13, "VAL_C2": 3.52e-13, "VAL_G1": 4.737e-05, "VAL_G2": 1.591e-06, "VAL_G3": 1.56e-05, "VAL_G4": 1.49e-06, "VAL_R2": 208300.0}
+[2026-11-25 04:35:09 +   78.5s]   generation 0 done (0.54s Spectre for 10 candidates)
+[2026-11-25 04:35:09 +   78.7s]   sim  11: Gain=103.9dB GBW=5.274MHz PM=-180.0 P=143.9uW FoM=366.5 NCV=6.151  {"VAL_A1": 91.56, "VAL_A2": 27.25, "VAL_A3": 67.13, "VAL_A4": 209.0, "VAL_C1": 7.151e-13, "VAL_C2": 1.255e-13, "VAL_G1": 6.142e-05, "VAL_G2": 2.227e-06, "VAL_G3": 0.001068, "VAL_G4": 3.629e-06, "VAL_R2": 1921.0}
+[2026-11-25 04:35:09 +   78.7s]   sim  12: Gain=96.2dB GBW=3.431MHz PM=56.2 P=245.2uW FoM=139.9 NCV=3.904  {"VAL_A1": 75.73, "VAL_A2": 21.15, "VAL_A3": 41.31, "VAL_A4": 253.5, "VAL_C1": 4.414e-13, "VAL_C2": 1.542e-13, "VAL_G1": 4.281e-06, "VAL_G2": 9.328e-06, "VAL_G3": 0.002015, "VAL_G4": 1.137e-06, "VAL_R2": 122500.0}
+[2026-11-25 04:35:09 +   78.7s]   sim  13: Gain=73.1dB GBW=0.431MHz PM=90.3 P=115.1uW FoM=37.5 NCV=1.826  {"VAL_A1": 21.37, "VAL_A2": 11.5, "VAL_A3": 18.77, "VAL_A4": 224.0, "VAL_C1": 1.817e-13, "VAL_C2": 3.726e-13, "VAL_G1": 1.014e-06, "VAL_G2": 6.559e-05, "VAL_G3": 0.0008232, "VAL_G4": 2.481e-06, "VAL_R2": 17120.0}
+[2026-11-25 04:35:09 +   78.7s]   sim  14: Gain=85.3dB GBW=24.627MHz PM=-180.0 P=311.9uW FoM=789.5 NCV=9.511  {"VAL_A1": 36.99, "VAL_A2": 18.34, "VAL_A3": 27.51, "VAL_A4": 121.2, "VAL_C1": 2.01e-13, "VAL_C2": 1.278e-13, "VAL_G1": 2.445e-06, "VAL_G2": 2.452e-05, "VAL_G3": 0.002543, "VAL_G4": 2.172e-06, "VAL_R2": 908900.0}
+[2026-11-25 04:35:09 +   78.7s]   sim  15: Gain=99.1dB GBW=2.242MHz PM=83.9 P=243.3uW FoM=92.2 NCV=3.866  {"VAL_A1": 55.91, "VAL_A2": 63.64, "VAL_A3": 25.6, "VAL_A4": 269.8, "VAL_C1": 2.74e-13, "VAL_C2": 1.09e-13, "VAL_G1": 1.523e-06, "VAL_G2": 1.243e-05, "VAL_G3": 0.001999, "VAL_G4": 1.013e-06, "VAL_R2": 178100.0}
+[2026-11-25 04:35:09 +   78.7s]   sim  16: Gain=90.9dB GBW=12.115MHz PM=3.6 P=52.8uW FoM=2296.3 NCV=0.990  {"VAL_A1": 51.29, "VAL_A2": 16.33, "VAL_A3": 47.27, "VAL_A4": 134.0, "VAL_C1": 1.989e-13, "VAL_C2": 1.201e-13, "VAL_G1": 3.774e-06, "VAL_G2": 2.415e-05, "VAL_G3": 0.0003824, "VAL_G4": 1.378e-06, "VAL_R2": 277600.0}
+[2026-11-25 04:35:09 +   78.7s]   sim  17: Gain=97.7dB GBW=6.357MHz PM=-180.0 P=128.9uW FoM=493.1 NCV=5.851  {"VAL_A1": 50.23, "VAL_A2": 27.7, "VAL_A3": 58.59, "VAL_A4": 112.9, "VAL_C1": 6.49e-13, "VAL_C2": 2.371e-13, "VAL_G1": 2.671e-05, "VAL_G2": 9.865e-06, "VAL_G3": 0.001, "VAL_G4": 1.048e-06, "VAL_R2": 9910.0}
+[2026-11-25 04:35:09 +   78.7s]   sim  18: Gain=96.5dB GBW=6.233MHz PM=-180.0 P=38.9uW FoM=1603.3 NCV=4.273  {"VAL_A1": 73.67, "VAL_A2": 25.98, "VAL_A3": 40.32, "VAL_A4": 225.9, "VAL_C1": 7e-13, "VAL_C2": 1.001e-13, "VAL_G1": 5.583e-06, "VAL_G2": 2.161e-05, "VAL_G3": 0.0002683, "VAL_G4": 1.271e-06, "VAL_R2": 212500.0}
+[2026-11-25 04:35:09 +   78.7s]   sim  19: Gain=81.9dB GBW=0.790MHz PM=59.1 P=81.2uW FoM=97.3 NCV=0.660  {"VAL_A1": 23.71, "VAL_A2": 21.56, "VAL_A3": 25.52, "VAL_A4": 135.1, "VAL_C1": 7.689e-13, "VAL_C2": 2.129e-13, "VAL_G1": 1.548e-06, "VAL_G2": 3.777e-06, "VAL_G3": 0.0006329, "VAL_G4": 3.312e-05, "VAL_R2": 449000.0}
+[2026-11-25 04:35:09 +   78.7s]   sim  20: Gain=86.4dB GBW=9.306MHz PM=-180.0 P=26.6uW FoM=3496.5 NCV=4.273  {"VAL_A1": 48.67, "VAL_A2": 21.41, "VAL_A3": 23.46, "VAL_A4": 277.7, "VAL_C1": 2.04e-13, "VAL_C2": 1.039e-13, "VAL_G1": 2.804e-05, "VAL_G2": 1.194e-05, "VAL_G3": 0.000139, "VAL_G4": 2.864e-06, "VAL_R2": 16940.0}
+[2026-11-25 04:35:09 +   78.7s]   generation 1 done (0.15s Spectre for 10 candidates)
+[2026-11-25 04:35:09 +   78.8s]   sim  21: Gain=88.9dB GBW=1.818MHz PM=103.9 P=95.2uW FoM=190.9 NCV=0.905  {"VAL_A1": 50.75, "VAL_A2": 16.97, "VAL_A3": 33.64, "VAL_A4": 216.3, "VAL_C1": 1.005e-13, "VAL_C2": 1.137e-13, "VAL_G1": 1.157e-06, "VAL_G2": 8.669e-06, "VAL_G3": 0.0007721, "VAL_G4": 1.783e-06, "VAL_R2": 337300.0}
+[2026-11-25 04:35:09 +   78.8s]   sim  22: Gain=87.1dB GBW=3.157MHz PM=48.0 P=161.0uW FoM=196.0 NCV=2.347  {"VAL_A1": 29.03, "VAL_A2": 37.54, "VAL_A3": 21.12, "VAL_A4": 298.5, "VAL_C1": 3.122e-13, "VAL_C2": 1.32e-13, "VAL_G1": 3.464e-06, "VAL_G2": 7.522e-06, "VAL_G3": 0.001317, "VAL_G4": 2.959e-06, "VAL_R2": 67450.0}
+[2026-11-25 04:35:09 +   78.8s]   sim  23: Gain=81.0dB GBW=1.027MHz PM=96.9 P=16.4uW FoM=625.5 NCV=0.048  {"VAL_A1": 25.67, "VAL_A2": 10.38, "VAL_A3": 116.2, "VAL_A4": 114.7, "VAL_C1": 2.329e-13, "VAL_C2": 1.95e-13, "VAL_G1": 1.151e-06, "VAL_G2": 3.371e-05, "VAL_G3": 6.593e-05, "VAL_G4": 1.118e-06, "VAL_R2": 228700.0}
+[2026-11-25 04:35:09 +   78.8s]   sim  24: Gain=83.9dB GBW=2.094MHz PM=-180.0 P=12.0uW FoM=1751.9 NCV=4.285  {"VAL_A1": 39.9, "VAL_A2": 15.84, "VAL_A3": 37.28, "VAL_A4": 108.1, "VAL_C1": 6.056e-13, "VAL_C2": 3.144e-13, "VAL_G1": 6.36e-06, "VAL_G2": 5.155e-06, "VAL_G3": 7.534e-05, "VAL_G4": 1.245e-06, "VAL_R2": 321400.0}
+[2026-11-25 04:35:09 +   78.8s]   sim  25: Gain=84.0dB GBW=1.222MHz PM=4.6 P=8.8uW FoM=1387.8 NCV=0.928  {"VAL_A1": 38.68, "VAL_A2": 16.48, "VAL_A3": 45.43, "VAL_A4": 155.2, "VAL_C1": 3.667e-13, "VAL_C2": 1.004e-13, "VAL_G1": 1.002e-06, "VAL_G2": 2.96e-06, "VAL_G3": 5.673e-05, "VAL_G4": 8.707e-06, "VAL_R2": 704900.0}
+[2026-11-25 04:35:09 +   78.8s]   sim  26: Gain=76.6dB GBW=0.698MHz PM=89.1 P=26.7uW FoM=261.3 NCV=0.101  {"VAL_A1": 34.22, "VAL_A2": 14.09, "VAL_A3": 15.19, "VAL_A4": 144.0, "VAL_C1": 4.855e-13, "VAL_C2": 2.418e-13, "VAL_G1": 1.006e-06, "VAL_G2": 8.629e-06, "VAL_G3": 0.0001966, "VAL_G4": 6.742e-06, "VAL_R2": 286200.0}
+[2026-11-25 04:35:09 +   78.8s]   sim  27: Gain=89.9dB GBW=12.137MHz PM=-180.0 P=75.4uW FoM=1608.7 NCV=4.782  {"VAL_A1": 15.03, "VAL_A2": 27.83, "VAL_A3": 86.48, "VAL_A4": 162.7, "VAL_C1": 3.818e-13, "VAL_C2": 1.476e-13, "VAL_G1": 7.982e-06, "VAL_G2": 2.522e-05, "VAL_G3": 0.0005599, "VAL_G4": 2.444e-06, "VAL_R2": 424800.0}
+[2026-11-25 04:35:09 +   78.8s]   sim  28: Gain=85.9dB GBW=1.552MHz PM=35.7 P=87.5uW FoM=177.4 NCV=1.101  {"VAL_A1": 37.95, "VAL_A2": 13.12, "VAL_A3": 42.15, "VAL_A4": 282.0, "VAL_C1": 8.223e-13, "VAL_C2": 1.001e-13, "VAL_G1": 2.07e-06, "VAL_G2": 4.55e-06, "VAL_G3": 0.0007145, "VAL_G4": 1.566e-06, "VAL_R2": 337300.0}
+[2026-11-25 04:35:09 +   78.8s]   sim  29: Gain=96.2dB GBW=1.888MHz PM=23.9 P=1102.3uW FoM=17.1 NCV=21.612  {"VAL_A1": 36.37, "VAL_A2": 27.54, "VAL_A3": 64.75, "VAL_A4": 245.3, "VAL_C1": 2.791e-13, "VAL_C2": 1.013e-13, "VAL_G1": 3.118e-06, "VAL_G2": 3.274e-06, "VAL_G3": 0.009145, "VAL_G4": 2.844e-05, "VAL_R2": 375900.0}
+[2026-11-25 04:35:09 +   78.8s]   sim  30: Gain=86.5dB GBW=3.276MHz PM=30.5 P=34.4uW FoM=952.6 NCV=0.446  {"VAL_A1": 69.81, "VAL_A2": 12.7, "VAL_A3": 26.3, "VAL_A4": 59.43, "VAL_C1": 4.626e-13, "VAL_C2": 1.318e-13, "VAL_G1": 2.425e-06, "VAL_G2": 1.308e-05, "VAL_G3": 0.0002539, "VAL_G4": 1.689e-06, "VAL_R2": 60350.0}
+[2026-11-25 04:35:09 +   78.8s]   generation 2 done (0.13s Spectre for 10 candidates)
+[2026-11-25 04:35:09 +   78.9s]   sim  31: Gain=83.4dB GBW=4.789MHz PM=-180.0 P=36.0uW FoM=1330.4 NCV=4.292  {"VAL_A1": 30.12, "VAL_A2": 33.97, "VAL_A3": 38.2, "VAL_A4": 64.21, "VAL_C1": 6.212e-13, "VAL_C2": 1.435e-13, "VAL_G1": 2.973e-06, "VAL_G2": 0.0001347, "VAL_G3": 2.354e-05, "VAL_G4": 1.028e-06, "VAL_R2": 193500.0}
+[2026-11-25 04:35:09 +   78.9s]   sim  32: Gain=89.3dB GBW=1.502MHz PM=-180.0 P=5.5uW FoM=2746.5 NCV=4.273  {"VAL_A1": 63.24, "VAL_A2": 20.97, "VAL_A3": 66.53, "VAL_A4": 105.4, "VAL_C1": 2.849e-13, "VAL_C2": 1.001e-13, "VAL_G1": 1.139e-06, "VAL_G2": 3.68e-06, "VAL_G3": 3.334e-05, "VAL_G4": 2.606e-06, "VAL_R2": 998000.0}
+[2026-11-25 04:35:09 +   78.9s]   sim  33: Gain=73.0dB GBW=0.756MHz PM=-180.0 P=5.3uW FoM=1422.8 NCV=4.414  {"VAL_A1": 32.03, "VAL_A2": 18.7, "VAL_A3": 50.35, "VAL_A4": 186.6, "VAL_C1": 1.052e-12, "VAL_C2": 2.657e-13, "VAL_G1": 1.687e-06, "VAL_G2": 1.251e-05, "VAL_G3": 8.671e-06, "VAL_G4": 7.196e-06, "VAL_R2": 39940.0}
+[2026-11-25 04:35:09 +   78.9s]   sim  34: Gain=90.1dB GBW=0.691MHz PM=86.8 P=183.9uW FoM=37.6 NCV=2.690  {"VAL_A1": 35.71, "VAL_A2": 20.84, "VAL_A3": 44.5, "VAL_A4": 88.11, "VAL_C1": 1.117e-13, "VAL_C2": 3.384e-13, "VAL_G1": 1.469e-06, "VAL_G2": 4.11e-06, "VAL_G3": 0.00152, "VAL_G4": 1.882e-06, "VAL_R2": 51300.0}
+[2026-11-25 04:35:09 +   78.9s]   sim  35: Gain=80.3dB GBW=1.952MHz PM=20.1 P=9.3uW FoM=2103.2 NCV=0.689  {"VAL_A1": 41.73, "VAL_A2": 12.62, "VAL_A3": 29.09, "VAL_A4": 143.0, "VAL_C1": 3.148e-13, "VAL_C2": 2.354e-13, "VAL_G1": 1.611e-06, "VAL_G2": 5.882e-06, "VAL_G3": 6.137e-05, "VAL_G4": 1.009e-06, "VAL_R2": 444500.0}
+[2026-11-25 04:35:09 +   78.9s]   sim  36: Gain=88.6dB GBW=0.932MHz PM=95.8 P=30.1uW FoM=309.4 NCV=0.000  {"VAL_A1": 31.58, "VAL_A2": 14.75, "VAL_A3": 77.72, "VAL_A4": 152.1, "VAL_C1": 2.169e-13, "VAL_C2": 1.94e-13, "VAL_G1": 1.067e-06, "VAL_G2": 1.202e-05, "VAL_G3": 0.0002233, "VAL_G4": 1.656e-06, "VAL_R2": 215000.0}
+[2026-11-25 04:35:09 +   78.9s]   sim  37: Gain=80.3dB GBW=3.544MHz PM=-180.0 P=26.3uW FoM=1348.4 NCV=4.328  {"VAL_A1": 60.88, "VAL_A2": 16.14, "VAL_A3": 38.52, "VAL_A4": 100.3, "VAL_C1": 8.696e-13, "VAL_C2": 1.635e-13, "VAL_G1": 2.98e-06, "VAL_G2": 9.341e-05, "VAL_G3": 1.521e-05, "VAL_G4": 1.101e-05, "VAL_R2": 503600.0}
+[2026-11-25 04:35:09 +   78.9s]   sim  38: Gain=91.4dB GBW=1.669MHz PM=12.4 P=10.6uW FoM=1568.8 NCV=0.775  {"VAL_A1": 52.25, "VAL_A2": 16.78, "VAL_A3": 104.8, "VAL_A4": 54.54, "VAL_C1": 4.924e-13, "VAL_C2": 1.621e-13, "VAL_G1": 1.248e-06, "VAL_G2": 6.16e-06, "VAL_G3": 7.283e-05, "VAL_G4": 1e-06, "VAL_R2": 560100.0}
+[2026-11-25 04:35:09 +   78.9s]   sim  39: Gain=83.7dB GBW=6.689MHz PM=9.0 P=28.0uW FoM=2387.3 NCV=0.851  {"VAL_A1": 29.21, "VAL_A2": 13.14, "VAL_A3": 51.21, "VAL_A4": 86.08, "VAL_C1": 3.024e-13, "VAL_C2": 1.8e-13, "VAL_G1": 1.197e-06, "VAL_G2": 1.942e-05, "VAL_G3": 0.0001894, "VAL_G4": 2.843e-06, "VAL_R2": 919300.0}
+[2026-11-25 04:35:09 +   79.0s]   sim  40: Gain=85.0dB GBW=5.778MHz PM=-180.0 P=36.3uW FoM=1590.6 NCV=4.273  {"VAL_A1": 33.4, "VAL_A2": 17.93, "VAL_A3": 34.64, "VAL_A4": 145.1, "VAL_C1": 4.297e-13, "VAL_C2": 1.588e-13, "VAL_G1": 1.532e-06, "VAL_G2": 2.663e-05, "VAL_G3": 0.0002244, "VAL_G4": 2.199e-05, "VAL_R2": 582200.0}
+[2026-11-25 04:35:09 +   79.0s]   generation 3 done (0.14s Spectre for 10 candidates)
+[2026-11-25 04:35:09 +   79.1s]   sim  41: Gain=90.5dB GBW=8.070MHz PM=-180.0 P=48.7uW FoM=1658.4 NCV=4.273  {"VAL_A1": 48.14, "VAL_A2": 12.92, "VAL_A3": 64.36, "VAL_A4": 135.9, "VAL_C1": 1.745e-12, "VAL_C2": 1.184e-13, "VAL_G1": 2.076e-05, "VAL_G2": 1.16e-05, "VAL_G3": 0.0003398, "VAL_G4": 1e-06, "VAL_R2": 994400.0}
+[2026-11-25 04:35:09 +   79.1s]   sim  42: Gain=78.8dB GBW=3.420MHz PM=-180.0 P=20.3uW FoM=1683.0 NCV=4.346  {"VAL_A1": 24.72, "VAL_A2": 11.64, "VAL_A3": 46.68, "VAL_A4": 108.8, "VAL_C1": 7.765e-13, "VAL_C2": 1.666e-13, "VAL_G1": 2.561e-06, "VAL_G2": 2.928e-05, "VAL_G3": 9.268e-05, "VAL_G4": 1.297e-05, "VAL_R2": 218700.0}
+[2026-11-25 04:35:09 +   79.1s]   sim  43: Gain=79.3dB GBW=4.660MHz PM=-180.0 P=17.3uW FoM=2689.4 NCV=4.339  {"VAL_A1": 16.14, "VAL_A2": 19.01, "VAL_A3": 66.28, "VAL_A4": 147.6, "VAL_C1": 3.096e-13, "VAL_C2": 1.803e-13, "VAL_G1": 1.318e-06, "VAL_G2": 4.112e-05, "VAL_G3": 5.629e-05, "VAL_G4": 3.228e-06, "VAL_R2": 320600.0}
+[2026-11-25 04:35:09 +   79.1s]   sim  44: Gain=74.1dB GBW=1.273MHz PM=-180.0 P=6.1uW FoM=2089.7 NCV=4.401  {"VAL_A1": 19.4, "VAL_A2": 10.12, "VAL_A3": 78.22, "VAL_A4": 55.09, "VAL_C1": 4.721e-13, "VAL_C2": 1.062e-13, "VAL_G1": 1.841e-06, "VAL_G2": 3.313e-06, "VAL_G3": 3.903e-05, "VAL_G4": 1.43e-06, "VAL_R2": 131800.0}
+[2026-11-25 04:35:09 +   79.1s]   sim  45: Gain=81.9dB GBW=14.620MHz PM=-180.0 P=42.7uW FoM=3426.6 NCV=4.310  {"VAL_A1": 28.98, "VAL_A2": 10.63, "VAL_A3": 55.31, "VAL_A4": 40.61, "VAL_C1": 4.263e-13, "VAL_C2": 1.055e-13, "VAL_G1": 3.515e-06, "VAL_G2": 9.694e-05, "VAL_G3": 0.0001532, "VAL_G4": 1.491e-06, "VAL_R2": 765100.0}
+[2026-11-25 04:35:09 +   79.1s]   sim  46: Gain=89.6dB GBW=12.854MHz PM=18.3 P=249.5uW FoM=515.3 NCV=4.657  {"VAL_A1": 36.99, "VAL_A2": 12.85, "VAL_A3": 65.34, "VAL_A4": 90.3, "VAL_C1": 4.458e-13, "VAL_C2": 1.177e-13, "VAL_G1": 1.029e-06, "VAL_G2": 3.569e-05, "VAL_G3": 0.002002, "VAL_G4": 3.409e-06, "VAL_R2": 999600.0}
+[2026-11-25 04:35:09 +   79.1s]   sim  47: Gain=71.7dB GBW=1.480MHz PM=-180.0 P=6.7uW FoM=2199.9 NCV=4.429  {"VAL_A1": 12.41, "VAL_A2": 18.9, "VAL_A3": 50.72, "VAL_A4": 55.66, "VAL_C1": 4.748e-13, "VAL_C2": 2.463e-13, "VAL_G1": 1.311e-06, "VAL_G2": 1.174e-05, "VAL_G3": 2.587e-05, "VAL_G4": 4.1e-06, "VAL_R2": 291600.0}
+[2026-11-25 04:35:09 +   79.1s]   sim  48: Gain=88.2dB GBW=6.130MHz PM=-180.0 P=25.8uW FoM=2378.3 NCV=4.273  {"VAL_A1": 19.12, "VAL_A2": 38.16, "VAL_A3": 53.88, "VAL_A4": 81.18, "VAL_C1": 5.095e-13, "VAL_C2": 1.113e-13, "VAL_G1": 1.308e-06, "VAL_G2": 4.452e-05, "VAL_G3": 0.000114, "VAL_G4": 9.173e-06, "VAL_R2": 878400.0}
+[2026-11-25 04:35:09 +   79.1s]   sim  49: Gain=78.5dB GBW=1.635MHz PM=-180.0 P=8.9uW FoM=1836.9 NCV=4.349  {"VAL_A1": 38.18, "VAL_A2": 20.38, "VAL_A3": 61.75, "VAL_A4": 75.15, "VAL_C1": 3.818e-13, "VAL_C2": 2.051e-13, "VAL_G1": 1.055e-06, "VAL_G2": 2.235e-05, "VAL_G3": 1.46e-05, "VAL_G4": 1.278e-05, "VAL_R2": 143800.0}
+[2026-11-25 04:35:09 +   79.1s]   sim  50: Gain=91.8dB GBW=15.675MHz PM=22.9 P=259.5uW FoM=604.1 NCV=4.773  {"VAL_A1": 64.32, "VAL_A2": 12.46, "VAL_A3": 49.6, "VAL_A4": 121.1, "VAL_C1": 4.807e-13, "VAL_C2": 2.618e-13, "VAL_G1": 4.425e-06, "VAL_G2": 2.035e-05, "VAL_G3": 0.002111, "VAL_G4": 1.889e-06, "VAL_R2": 690000.0}
+[2026-11-25 04:35:09 +   79.1s]   generation 4 done (0.13s Spectre for 10 candidates)
+[2026-11-25 04:35:10 +   79.4s]   sim  51: Gain=73.1dB GBW=0.745MHz PM=92.3 P=40.8uW FoM=182.6 NCV=0.139  {"VAL_A1": 11.87, "VAL_A2": 12.58, "VAL_A3": 50.26, "VAL_A4": 49.65, "VAL_C1": 2.22e-13, "VAL_C2": 2.225e-13, "VAL_G1": 1.039e-06, "VAL_G2": 0.0001268, "VAL_G3": 8.124e-05, "VAL_G4": 3.104e-06, "VAL_R2": 96170.0}
+[2026-11-25 04:35:10 +   79.4s]   sim  52: Gain=80.2dB GBW=11.995MHz PM=-180.0 P=62.1uW FoM=1931.1 NCV=4.572  {"VAL_A1": 13.31, "VAL_A2": 12.9, "VAL_A3": 206.4, "VAL_A4": 62.2, "VAL_C1": 2.893e-13, "VAL_C2": 1.053e-13, "VAL_G1": 2.978e-06, "VAL_G2": 0.0002117, "VAL_G3": 8.621e-05, "VAL_G4": 2.072e-06, "VAL_R2": 558300.0}
+[2026-11-25 04:35:10 +   79.4s]   sim  53: Gain=81.2dB GBW=4.039MHz PM=5.3 P=17.3uW FoM=2328.5 NCV=0.948  {"VAL_A1": 13.65, "VAL_A2": 15.23, "VAL_A3": 108.4, "VAL_A4": 94.07, "VAL_C1": 2.289e-13, "VAL_C2": 1.082e-13, "VAL_G1": 1.108e-06, "VAL_G2": 1.283e-05, "VAL_G3": 0.0001153, "VAL_G4": 1.348e-06, "VAL_R2": 720000.0}
+[2026-11-25 04:35:10 +   79.4s]   sim  54: Gain=83.9dB GBW=6.760MHz PM=-180.0 P=44.9uW FoM=1504.5 NCV=4.286  {"VAL_A1": 55.62, "VAL_A2": 13.22, "VAL_A3": 23.79, "VAL_A4": 146.3, "VAL_C1": 7.817e-13, "VAL_C2": 1.215e-13, "VAL_G1": 1.411e-06, "VAL_G2": 7.216e-05, "VAL_G3": 0.0002146, "VAL_G4": 1.269e-05, "VAL_R2": 304700.0}
+[2026-11-25 04:35:10 +   79.4s]   sim  55: Gain=83.6dB GBW=13.820MHz PM=31.4 P=118.6uW FoM=1164.9 NCV=1.818  {"VAL_A1": 15.79, "VAL_A2": 26.26, "VAL_A3": 38.25, "VAL_A4": 56.27, "VAL_C1": 7.01e-13, "VAL_C2": 1.273e-13, "VAL_G1": 3.29e-06, "VAL_G2": 5.364e-05, "VAL_G3": 0.0008716, "VAL_G4": 3.194e-06, "VAL_R2": 379800.0}
+[2026-11-25 04:35:10 +   79.4s]   sim  56: Gain=71.6dB GBW=25.727MHz PM=-180.0 P=105.6uW FoM=2437.3 NCV=5.541  {"VAL_A1": 11.91, "VAL_A2": 11.21, "VAL_A3": 54.43, "VAL_A4": 93.01, "VAL_C1": 2.015e-13, "VAL_C2": 1.013e-13, "VAL_G1": 1.125e-05, "VAL_G2": 0.0003954, "VAL_G3": 6.207e-05, "VAL_G4": 4.184e-06, "VAL_R2": 944500.0}
+[2026-11-25 04:35:10 +   79.4s]   sim  57: Gain=82.6dB GBW=1.536MHz PM=-180.0 P=6.6uW FoM=2317.1 NCV=4.301  {"VAL_A1": 45.78, "VAL_A2": 15.6, "VAL_A3": 71.61, "VAL_A4": 161.0, "VAL_C1": 5.954e-13, "VAL_C2": 1.362e-13, "VAL_G1": 1.255e-06, "VAL_G2": 1.276e-05, "VAL_G3": 2.583e-05, "VAL_G4": 1.374e-06, "VAL_R2": 168900.0}
+[2026-11-25 04:35:10 +   79.4s]   sim  58: Gain=86.2dB GBW=8.294MHz PM=17.5 P=168.3uW FoM=492.7 NCV=3.049  {"VAL_A1": 61.45, "VAL_A2": 11.76, "VAL_A3": 86.12, "VAL_A4": 40.34, "VAL_C1": 4.407e-13, "VAL_C2": 1.164e-13, "VAL_G1": 1.158e-06, "VAL_G2": 0.0006783, "VAL_G3": 4.286e-05, "VAL_G4": 1.033e-06, "VAL_R2": 448300.0}
+[2026-11-25 04:35:10 +   79.4s]   sim  59: Gain=81.9dB GBW=11.844MHz PM=-180.0 P=73.9uW FoM=1602.1 NCV=4.788  {"VAL_A1": 23.22, "VAL_A2": 21.98, "VAL_A3": 34.67, "VAL_A4": 76.76, "VAL_C1": 5.398e-13, "VAL_C2": 1.219e-13, "VAL_G1": 4.487e-06, "VAL_G2": 0.0002611, "VAL_G3": 8.372e-05, "VAL_G4": 1.211e-06, "VAL_R2": 72310.0}
+[2026-11-25 04:35:10 +   79.4s]   sim  60: Gain=73.8dB GBW=5.686MHz PM=-180.0 P=23.7uW FoM=2403.5 NCV=4.404  {"VAL_A1": 19.94, "VAL_A2": 15.13, "VAL_A3": 108.0, "VAL_A4": 56.48, "VAL_C1": 3.096e-13, "VAL_C2": 2.21e-13, "VAL_G1": 2.071e-06, "VAL_G2": 8.457e-05, "VAL_G3": 2.017e-05, "VAL_G4": 3.699e-06, "VAL_R2": 940000.0}
+[2026-11-25 04:35:10 +   79.4s]   generation 5 done (0.33s Spectre for 10 candidates)
+[2026-11-25 04:35:10 +   79.6s]   sim  61: Gain=78.2dB GBW=0.890MHz PM=99.1 P=19.9uW FoM=446.8 NCV=0.080  {"VAL_A1": 17.59, "VAL_A2": 17.35, "VAL_A3": 33.52, "VAL_A4": 83.35, "VAL_C1": 3.881e-13, "VAL_C2": 3.039e-13, "VAL_G1": 1.52e-06, "VAL_G2": 1.455e-05, "VAL_G3": 0.0001311, "VAL_G4": 2.664e-06, "VAL_R2": 221000.0}
+[2026-11-25 04:35:10 +   79.6s]   sim  62: Gain=88.3dB GBW=2.590MHz PM=-180.0 P=11.3uW FoM=2282.0 NCV=4.273  {"VAL_A1": 37.4, "VAL_A2": 24.34, "VAL_A3": 89.94, "VAL_A4": 42.13, "VAL_C1": 1.038e-12, "VAL_C2": 1.368e-13, "VAL_G1": 1.986e-06, "VAL_G2": 2.332e-05, "VAL_G3": 4.289e-05, "VAL_G4": 1.069e-06, "VAL_R2": 938100.0}
+[2026-11-25 04:35:10 +   79.6s]   sim  63: Gain=73.7dB GBW=1.456MHz PM=82.8 P=26.1uW FoM=557.3 NCV=0.133  {"VAL_A1": 28.19, "VAL_A2": 10.85, "VAL_A3": 95.25, "VAL_A4": 19.26, "VAL_C1": 1.479e-13, "VAL_C2": 1.167e-13, "VAL_G1": 1.018e-06, "VAL_G2": 9.643e-05, "VAL_G3": 2.079e-05, "VAL_G4": 1.96e-06, "VAL_R2": 334700.0}
+[2026-11-25 04:35:10 +   79.6s]   sim  64: Gain=72.9dB GBW=3.039MHz PM=-180.0 P=15.9uW FoM=1916.3 NCV=4.415  {"VAL_A1": 28.12, "VAL_A2": 10.24, "VAL_A3": 48.31, "VAL_A4": 32.27, "VAL_C1": 4.643e-13, "VAL_C2": 1.213e-13, "VAL_G1": 1.002e-06, "VAL_G2": 5.234e-05, "VAL_G3": 2.357e-05, "VAL_G4": 1.918e-06, "VAL_R2": 664900.0}
+[2026-11-25 04:35:10 +   79.6s]   sim  65: Gain=84.1dB GBW=1.595MHz PM=75.3 P=34.3uW FoM=465.4 NCV=0.011  {"VAL_A1": 14.23, "VAL_A2": 42.22, "VAL_A3": 30.52, "VAL_A4": 56.62, "VAL_C1": 8.883e-13, "VAL_C2": 2.017e-13, "VAL_G1": 1.853e-06, "VAL_G2": 3.257e-05, "VAL_G3": 0.0002143, "VAL_G4": 2.398e-06, "VAL_R2": 45590.0}
+[2026-11-25 04:35:10 +   79.6s]   sim  66: Gain=75.2dB GBW=21.429MHz PM=-180.0 P=65.0uW FoM=3298.2 NCV=4.688  {"VAL_A1": 11.27, "VAL_A2": 13.27, "VAL_A3": 48.66, "VAL_A4": 33.72, "VAL_C1": 2.349e-13, "VAL_C2": 1.123e-13, "VAL_G1": 2.681e-06, "VAL_G2": 0.0001507, "VAL_G3": 0.0002262, "VAL_G4": 8.547e-06, "VAL_R2": 504600.0}
+[2026-11-25 04:35:10 +   79.6s]   sim  67: Gain=71.4dB GBW=8.362MHz PM=-180.0 P=24.1uW FoM=3468.0 NCV=4.433  {"VAL_A1": 11.56, "VAL_A2": 18.16, "VAL_A3": 28.41, "VAL_A4": 41.37, "VAL_C1": 2.267e-13, "VAL_C2": 1.854e-13, "VAL_G1": 2.388e-06, "VAL_G2": 7.353e-05, "VAL_G3": 4.794e-05, "VAL_G4": 1.145e-06, "VAL_R2": 520500.0}
+[2026-11-25 04:35:10 +   79.6s]   sim  68: Gain=92.2dB GBW=9.995MHz PM=-180.0 P=46.2uW FoM=2161.3 NCV=4.273  {"VAL_A1": 16.09, "VAL_A2": 42.96, "VAL_A3": 77.85, "VAL_A4": 90.08, "VAL_C1": 5.056e-13, "VAL_C2": 1.164e-13, "VAL_G1": 5.851e-06, "VAL_G2": 6.431e-05, "VAL_G3": 0.0002439, "VAL_G4": 1.162e-06, "VAL_R2": 105100.0}
+[2026-11-25 04:35:10 +   79.6s]   sim  69: Gain=72.4dB GBW=19.427MHz PM=-180.0 P=147.5uW FoM=1317.5 NCV=6.370  {"VAL_A1": 10.19, "VAL_A2": 18.04, "VAL_A3": 27.34, "VAL_A4": 65.68, "VAL_C1": 2.133e-13, "VAL_C2": 2.992e-13, "VAL_G1": 1.32e-06, "VAL_G2": 0.0005405, "VAL_G3": 0.0001402, "VAL_G4": 4.914e-06, "VAL_R2": 879700.0}
+[2026-11-25 04:35:10 +   79.6s]   sim  70: Gain=75.2dB GBW=21.084MHz PM=-180.0 P=166.2uW FoM=1268.6 NCV=6.712  {"VAL_A1": 17.68, "VAL_A2": 11.46, "VAL_A3": 31.6, "VAL_A4": 34.62, "VAL_C1": 8.153e-13, "VAL_C2": 1.062e-13, "VAL_G1": 1.766e-06, "VAL_G2": 0.0004425, "VAL_G3": 0.0004702, "VAL_G4": 2.63e-05, "VAL_R2": 534300.0}
+[2026-11-25 04:35:10 +   79.6s]   generation 6 done (0.13s Spectre for 10 candidates)
+[2026-11-25 04:35:10 +   79.7s]   sim  71: Gain=69.4dB GBW=36.799MHz PM=8.5 P=150.7uW FoM=2442.5 NCV=3.041  {"VAL_A1": 10.3, "VAL_A2": 10.0, "VAL_A3": 29.61, "VAL_A4": 19.27, "VAL_C1": 2.51e-13, "VAL_C2": 1.469e-13, "VAL_G1": 0.0001129, "VAL_G2": 2.511e-05, "VAL_G3": 0.0009783, "VAL_G4": 1.185e-06, "VAL_R2": 229500.0}
+[2026-11-25 04:35:10 +   79.7s]   sim  72: Gain=74.8dB GBW=2.039MHz PM=99.6 P=357.6uW FoM=57.0 NCV=6.272  {"VAL_A1": 10.0, "VAL_A2": 26.89, "VAL_A3": 20.47, "VAL_A4": 63.33, "VAL_C1": 1.449e-13, "VAL_C2": 1.169e-13, "VAL_G1": 1.473e-06, "VAL_G2": 0.0001015, "VAL_G3": 0.002769, "VAL_G4": 4.33e-06, "VAL_R2": 129200.0}
+[2026-11-25 04:35:10 +   79.7s]   sim  73: Gain=73.6dB GBW=6.633MHz PM=-180.0 P=22.0uW FoM=3010.6 NCV=4.406  {"VAL_A1": 19.48, "VAL_A2": 13.79, "VAL_A3": 21.39, "VAL_A4": 56.75, "VAL_C1": 8.86e-13, "VAL_C2": 1.715e-13, "VAL_G1": 1.136e-05, "VAL_G2": 2.449e-05, "VAL_G3": 0.0001109, "VAL_G4": 1.005e-06, "VAL_R2": 589000.0}
+[2026-11-25 04:35:10 +   79.7s]   sim  74: Gain=76.3dB GBW=11.808MHz PM=-180.0 P=32.7uW FoM=3609.1 NCV=4.376  {"VAL_A1": 10.03, "VAL_A2": 25.58, "VAL_A3": 57.18, "VAL_A4": 16.28, "VAL_C1": 3.57e-13, "VAL_C2": 1.104e-13, "VAL_G1": 6.021e-06, "VAL_G2": 0.0001057, "VAL_G3": 4.822e-05, "VAL_G4": 1.003e-06, "VAL_R2": 977900.0}
+[2026-11-25 04:35:10 +   79.7s]   sim  75: Gain=82.0dB GBW=17.288MHz PM=-180.0 P=37.9uW FoM=4561.5 NCV=4.309  {"VAL_A1": 28.49, "VAL_A2": 10.1, "VAL_A3": 72.11, "VAL_A4": 27.87, "VAL_C1": 2.423e-13, "VAL_C2": 1.278e-13, "VAL_G1": 4.307e-06, "VAL_G2": 9.223e-05, "VAL_G3": 0.00012, "VAL_G4": 2.792e-06, "VAL_R2": 922800.0}
+[2026-11-25 04:35:10 +   79.7s]   sim  76: Gain=54.0dB GBW=1.247MHz PM=-180.0 P=9.0uW FoM=1384.6 NCV=4.638  {"VAL_A1": 10.03, "VAL_A2": 28.03, "VAL_A3": 53.36, "VAL_A4": 43.33, "VAL_C1": 2.662e-13, "VAL_C2": 1.33e-13, "VAL_G1": 1.053e-06, "VAL_G2": 3.499e-05, "VAL_G3": 1.845e-06, "VAL_G4": 1.148e-06, "VAL_R2": 863700.0}
+[2026-11-25 04:35:10 +   79.7s]   sim  77: Gain=77.1dB GBW=5.115MHz PM=-180.0 P=18.9uW FoM=2700.2 NCV=4.366  {"VAL_A1": 16.7, "VAL_A2": 29.09, "VAL_A3": 66.1, "VAL_A4": 93.89, "VAL_C1": 1.711e-13, "VAL_C2": 1.113e-13, "VAL_G1": 1.005e-06, "VAL_G2": 6.776e-05, "VAL_G3": 1.912e-05, "VAL_G4": 1.22e-06, "VAL_R2": 763300.0}
+[2026-11-25 04:35:10 +   79.7s]   sim  78: Gain=75.5dB GBW=30.702MHz PM=-180.0 P=54.9uW FoM=5588.5 NCV=4.483  {"VAL_A1": 13.56, "VAL_A2": 10.96, "VAL_A3": 68.83, "VAL_A4": 54.21, "VAL_C1": 3.609e-13, "VAL_C2": 1.953e-13, "VAL_G1": 4.896e-05, "VAL_G2": 0.0001309, "VAL_G3": 9.71e-05, "VAL_G4": 1e-06, "VAL_R2": 1000000.0}
+[2026-11-25 04:35:10 +   79.7s]   sim  79: Gain=72.5dB GBW=9.193MHz PM=-180.0 P=58.1uW FoM=1582.7 NCV=4.582  {"VAL_A1": 10.31, "VAL_A2": 15.33, "VAL_A3": 41.38, "VAL_A4": 11.39, "VAL_C1": 7.255e-13, "VAL_C2": 1.636e-12, "VAL_G1": 1.177e-06, "VAL_G2": 0.0001976, "VAL_G3": 8.475e-05, "VAL_G4": 1.644e-06, "VAL_R2": 996900.0}
+[2026-11-25 04:35:10 +   79.7s]   sim  80: Gain=99.6dB GBW=8.186MHz PM=-180.0 P=56.1uW FoM=1459.7 NCV=4.394  {"VAL_A1": 52.21, "VAL_A2": 46.69, "VAL_A3": 92.25, "VAL_A4": 32.96, "VAL_C1": 4.284e-13, "VAL_C2": 1.001e-13, "VAL_G1": 1.935e-06, "VAL_G2": 0.0001958, "VAL_G3": 7.074e-05, "VAL_G4": 1.106e-06, "VAL_R2": 853200.0}
+[2026-11-25 04:35:10 +   79.7s]   generation 7 done (0.13s Spectre for 10 candidates)
+[2026-11-25 04:35:10 +   79.9s]   sim  81: Gain=72.5dB GBW=26.175MHz PM=-180.0 P=85.8uW FoM=3049.1 NCV=5.136  {"VAL_A1": 15.11, "VAL_A2": 12.93, "VAL_A3": 66.08, "VAL_A4": 21.84, "VAL_C1": 2.248e-13, "VAL_C2": 1.183e-13, "VAL_G1": 1.566e-05, "VAL_G2": 0.0003225, "VAL_G3": 3.621e-05, "VAL_G4": 2.834e-06, "VAL_R2": 930400.0}
+[2026-11-25 04:35:10 +   79.9s]   sim  82: Gain=78.8dB GBW=42.249MHz PM=-180.0 P=107.0uW FoM=3949.3 NCV=5.486  {"VAL_A1": 22.97, "VAL_A2": 11.89, "VAL_A3": 36.06, "VAL_A4": 52.15, "VAL_C1": 4.201e-13, "VAL_C2": 1.003e-13, "VAL_G1": 1.772e-05, "VAL_G2": 0.0002792, "VAL_G3": 0.0002913, "VAL_G4": 6.322e-06, "VAL_R2": 824400.0}
+[2026-11-25 04:35:10 +   79.9s]   sim  83: Gain=78.0dB GBW=33.277MHz PM=-180.0 P=248.5uW FoM=1339.1 NCV=8.325  {"VAL_A1": 10.57, "VAL_A2": 15.04, "VAL_A3": 66.97, "VAL_A4": 25.18, "VAL_C1": 1.209e-12, "VAL_C2": 1.437e-13, "VAL_G1": 0.0007382, "VAL_G2": 0.0001837, "VAL_G3": 0.0002233, "VAL_G4": 3.772e-06, "VAL_R2": 50340.0}
+[2026-11-25 04:35:10 +   79.9s]   sim  84: Gain=80.8dB GBW=34.310MHz PM=-180.0 P=102.7uW FoM=3339.6 NCV=5.377  {"VAL_A1": 25.82, "VAL_A2": 18.19, "VAL_A3": 80.52, "VAL_A4": 36.65, "VAL_C1": 1.999e-13, "VAL_C2": 1.438e-13, "VAL_G1": 0.0001443, "VAL_G2": 0.0002664, "VAL_G3": 3.362e-05, "VAL_G4": 1.001e-06, "VAL_R2": 60650.0}
+[2026-11-25 04:35:10 +   79.9s]   sim  85: Gain=78.1dB GBW=8.038MHz PM=21.3 P=69.1uW FoM=1164.0 NCV=1.075  {"VAL_A1": 10.21, "VAL_A2": 21.68, "VAL_A3": 75.99, "VAL_A4": 39.67, "VAL_C1": 3.455e-13, "VAL_C2": 3.623e-13, "VAL_G1": 0.000215, "VAL_G2": 1.03e-05, "VAL_G3": 0.0001037, "VAL_G4": 2.121e-05, "VAL_R2": 579200.0}
+[2026-11-25 04:35:10 +   79.9s]   sim  86: Gain=80.5dB GBW=11.961MHz PM=-180.0 P=25.6uW FoM=4675.1 NCV=4.325  {"VAL_A1": 11.02, "VAL_A2": 38.76, "VAL_A3": 39.02, "VAL_A4": 42.16, "VAL_C1": 2.34e-13, "VAL_C2": 1.135e-13, "VAL_G1": 2.636e-05, "VAL_G2": 4.277e-05, "VAL_G3": 7.252e-05, "VAL_G4": 2.437e-06, "VAL_R2": 192400.0}
+[2026-11-25 04:35:10 +   79.9s]   sim  87: Gain=76.1dB GBW=20.571MHz PM=-180.0 P=604.4uW FoM=340.4 NCV=15.464  {"VAL_A1": 16.47, "VAL_A2": 18.41, "VAL_A3": 34.26, "VAL_A4": 41.5, "VAL_C1": 3.912e-13, "VAL_C2": 1.196e-13, "VAL_G1": 1.034e-05, "VAL_G2": 0.002479, "VAL_G3": 5.599e-05, "VAL_G4": 1.159e-06, "VAL_R2": 291800.0}
+[2026-11-25 04:35:10 +   79.9s]   sim  88: Gain=70.0dB GBW=5.982MHz PM=54.3 P=34.2uW FoM=1750.4 NCV=0.189  {"VAL_A1": 15.55, "VAL_A2": 11.12, "VAL_A3": 35.89, "VAL_A4": 50.32, "VAL_C1": 3.237e-13, "VAL_C2": 4.873e-13, "VAL_G1": 1.261e-06, "VAL_G2": 0.0001136, "VAL_G3": 4.36e-05, "VAL_G4": 1.144e-05, "VAL_R2": 428800.0}
+[2026-11-25 04:35:10 +   79.9s]   sim  89: Gain=73.2dB GBW=20.308MHz PM=-180.0 P=29.9uW FoM=6793.9 NCV=4.411  {"VAL_A1": 11.1, "VAL_A2": 13.56, "VAL_A3": 40.86, "VAL_A4": 36.97, "VAL_C1": 1.001e-13, "VAL_C2": 2.254e-13, "VAL_G1": 6.322e-06, "VAL_G2": 4.329e-05, "VAL_G3": 0.0001424, "VAL_G4": 7.474e-06, "VAL_R2": 684000.0}
+[2026-11-25 04:35:10 +   79.9s]   sim  90: Gain=83.7dB GBW=2.776MHz PM=-180.0 P=8.4uW FoM=3314.4 NCV=4.288  {"VAL_A1": 35.43, "VAL_A2": 23.37, "VAL_A3": 36.88, "VAL_A4": 107.0, "VAL_C1": 5.118e-13, "VAL_C2": 1.524e-13, "VAL_G1": 2.805e-06, "VAL_G2": 1.298e-05, "VAL_G3": 3.722e-05, "VAL_G4": 1.005e-06, "VAL_R2": 882800.0}
+[2026-11-25 04:35:10 +   79.9s]   generation 8 done (0.12s Spectre for 10 candidates)
+[2026-11-25 04:35:10 +   80.0s]   sim  91: Gain=81.8dB GBW=22.247MHz PM=-180.0 P=32.2uW FoM=6912.1 NCV=4.311  {"VAL_A1": 16.7, "VAL_A2": 15.46, "VAL_A3": 92.75, "VAL_A4": 108.4, "VAL_C1": 1.109e-13, "VAL_C2": 1.015e-13, "VAL_G1": 4.772e-05, "VAL_G2": 3.526e-05, "VAL_G3": 9.955e-05, "VAL_G4": 2.701e-06, "VAL_R2": 587400.0}
+[2026-11-25 04:35:10 +   80.0s]   sim  92: Gain=71.5dB GBW=43.698MHz PM=-180.0 P=118.7uW FoM=3681.1 NCV=5.805  {"VAL_A1": 10.62, "VAL_A2": 10.28, "VAL_A3": 37.96, "VAL_A4": 123.3, "VAL_C1": 5.182e-13, "VAL_C2": 1.017e-13, "VAL_G1": 2.43e-05, "VAL_G2": 0.0002695, "VAL_G3": 0.0003976, "VAL_G4": 4.099e-06, "VAL_R2": 968700.0}
+[2026-11-25 04:35:10 +   80.0s]   sim  93: Gain=60.1dB GBW=5.517MHz PM=10.4 P=12.7uW FoM=4335.6 NCV=1.105  {"VAL_A1": 10.46, "VAL_A2": 11.34, "VAL_A3": 25.73, "VAL_A4": 25.43, "VAL_C1": 1.073e-13, "VAL_C2": 1.623e-13, "VAL_G1": 9.719e-06, "VAL_G2": 3.29e-05, "VAL_G3": 1.485e-05, "VAL_G4": 5.951e-06, "VAL_R2": 345800.0}
+[2026-11-25 04:35:10 +   80.0s]   sim  94: Gain=65.4dB GBW=8.680MHz PM=-180.0 P=26.5uW FoM=3272.6 NCV=4.504  {"VAL_A1": 15.28, "VAL_A2": 10.07, "VAL_A3": 44.71, "VAL_A4": 52.88, "VAL_C1": 4.048e-13, "VAL_C2": 2.392e-13, "VAL_G1": 3.137e-05, "VAL_G2": 5.176e-05, "VAL_G3": 2.223e-05, "VAL_G4": 3.254e-05, "VAL_R2": 728300.0}
+[2026-11-25 04:35:10 +   80.0s]   sim  95: Gain=70.2dB GBW=24.738MHz PM=10.5 P=121.4uW FoM=2038.4 NCV=2.410  {"VAL_A1": 10.67, "VAL_A2": 10.49, "VAL_A3": 33.99, "VAL_A4": 54.18, "VAL_C1": 1.023e-13, "VAL_C2": 2.138e-13, "VAL_G1": 1.29e-06, "VAL_G2": 0.0004026, "VAL_G3": 0.0002013, "VAL_G4": 2.126e-06, "VAL_R2": 547200.0}
+[2026-11-25 04:35:10 +   80.0s]   sim  96: Gain=82.4dB GBW=11.384MHz PM=-180.0 P=28.0uW FoM=4072.8 NCV=4.303  {"VAL_A1": 14.29, "VAL_A2": 20.39, "VAL_A3": 67.73, "VAL_A4": 73.7, "VAL_C1": 2.536e-13, "VAL_C2": 1.386e-13, "VAL_G1": 3.5e-05, "VAL_G2": 1.19e-05, "VAL_G3": 0.0001379, "VAL_G4": 1.239e-06, "VAL_R2": 821100.0}
+[2026-11-25 04:35:10 +   80.0s]   sim  97: Gain=70.9dB GBW=17.052MHz PM=6.6 P=110.1uW FoM=1549.3 NCV=2.248  {"VAL_A1": 10.98, "VAL_A2": 10.97, "VAL_A3": 30.26, "VAL_A4": 35.9, "VAL_C1": 1.783e-13, "VAL_C2": 2.231e-13, "VAL_G1": 3.778e-05, "VAL_G2": 1.611e-05, "VAL_G3": 0.0008034, "VAL_G4": 6.022e-06, "VAL_R2": 42750.0}
+[2026-11-25 04:35:10 +   80.0s]   sim  98: Gain=76.4dB GBW=14.937MHz PM=-180.0 P=36.0uW FoM=4152.0 NCV=4.374  {"VAL_A1": 18.7, "VAL_A2": 30.5, "VAL_A3": 15.18, "VAL_A4": 87.79, "VAL_C1": 1.187e-13, "VAL_C2": 1.098e-13, "VAL_G1": 8.303e-06, "VAL_G2": 0.0001161, "VAL_G3": 4.985e-05, "VAL_G4": 1.196e-06, "VAL_R2": 148900.0}
+[2026-11-25 04:35:10 +   80.0s]   sim  99: Gain=70.3dB GBW=11.812MHz PM=58.8 P=147.8uW FoM=799.3 NCV=2.129  {"VAL_A1": 10.13, "VAL_A2": 10.47, "VAL_A3": 55.98, "VAL_A4": 51.55, "VAL_C1": 1.062e-13, "VAL_C2": 1.253e-13, "VAL_G1": 1.07e-05, "VAL_G2": 0.0005512, "VAL_G3": 8.913e-05, "VAL_G4": 1.856e-05, "VAL_R2": 44950.0}
+[2026-11-25 04:35:10 +   80.0s]   sim 100: Gain=76.7dB GBW=135.570MHz PM=-180.0 P=450.3uW FoM=3010.3 NCV=12.378  {"VAL_A1": 13.25, "VAL_A2": 10.03, "VAL_A3": 96.81, "VAL_A4": 51.23, "VAL_C1": 3.421e-13, "VAL_C2": 2.074e-13, "VAL_G1": 0.0006884, "VAL_G2": 0.001129, "VAL_G3": 0.0001154, "VAL_G4": 3.537e-06, "VAL_R2": 564400.0}
+[2026-11-25 04:35:10 +   80.0s]   generation 9 done (0.13s Spectre for 10 candidates)
+[2026-11-25 04:35:10 +   80.0s] Optimized design 1:
+{
+  "params": {
+    "VAL_A1": 31.579222352222235,
+    "VAL_A2": 14.754559771509188,
+    "VAL_A3": 77.71781431309694,
+    "VAL_A4": 152.11298731415974,
+    "VAL_C1": 2.1687646352622287e-13,
+    "VAL_C2": 1.9402260134585017e-13,
+    "VAL_G1": 1.0674717767998897e-06,
+    "VAL_G2": 1.2016790582370567e-05,
+    "VAL_G3": 0.00022331224090126487,
+    "VAL_G4": 1.655801197774631e-06,
+    "VAL_R2": 215039.13410928022
+  },
+  "metrics": {
+    "gain_dB": 88.56300898307552,
+    "gbw_MHz": 0.9324562617787377,
+    "pm_deg": 95.75651435042926,
+    "n_unity_crossings": 1,
+    "cl_stable": true,
+    "power_uW": 30.13638801808565,
+    "noise_nV": 203.44097558365416,
+    "fom": 309.41208389643305,
+    "ncv": 0.0
+  }
+}
+[2026-11-25 04:35:10 +   80.0s] === Design decision ===
+[2026-11-25 04:35:16 +   85.4s] Decider Agent LLM call 1 (5.4s)
+[2026-11-25 04:35:16 +   85.4s] Decider Agent raw response:
+{"design_quality": "Design 1 (NMCF + RC(v1,vout)) satisfies all constraints: Gain 88.563 dB > 85 dB, GBW 0.9325 MHz > 0.7 MHz, PM 95.7565 deg > 55 deg, Power 30.1364 uW < 50 uW. NCV = 0.0. FoM = 0.9325*10/0.0301364 = 309.41.", "design_comparison": "Both designs satisfy all constraints (NCV = 0.0 for each), so FoM decides. Design 0 (NMCF) has FoM 865.756 (GBW 3.2902 MHz, Power 38.0037 uW) and design 1 has FoM 309.4121 (GBW 0.9325 MHz, Power 30.1364 uW). Design 1 uses about 21% less power, but its GBW is about 3.5x lower, so its FoM is much lower. Design 0 remains the best.", "current_best_design_id": 0, "backtracking": "Yes"}
+[2026-11-25 04:35:16 +   85.4s] Decider: current best design = 0 (NMCF), backtracking = True
+[2026-11-25 04:35:16 +   85.4s] === Topology modification 2/3 ===
+[2026-11-25 04:35:24 +   93.6s] Modifier Agent LLM call 1 (8.2s)
+[2026-11-25 04:35:24 +   93.6s] Modifier Agent raw response:
+{"metric_comparison": "Gain = 90.61 dB > 85 dB (met, ~5.6 dB margin). GBW = 3.29 MHz > 0.7 MHz (met). PM = 67.65 deg > 55 deg (met, ~12.6 deg margin). Power = 38.00 uW < 50 uW (met, ~12 uW headroom). All constraints are satisfied, so the goal is to maximize FoM (currently 865.76).", "metrics_to_improve": ["FoM", "GBW"], "selected_path": "RC(v2,vout)", "reasons": "FoM = GBW*CL/Power with CL fixed at 10 pF, so the best gain comes from raising GBW without adding power. GM(vin->v2,-) and GM(vin->vout,+) both cost extra input-pair current, which would push power toward the 50 uW limit and dilute FoM. GM(vin->vout,+) could also cut PM. DFC(v2) also adds power. RC(v2,0) costs no power but mainly improves PM, and PM already has a comfortable margin. RC(v2,vout) replaces the inner Miller capacitor C(v2,vout), which the knowledge base says loads the output and worsens GBW with large CL. Its series resistor gives pole-zero cancellation on the inner loop, which raises GBW while keeping PM, with no effect on gain or power. That directly increases FoM, and the 12.6 deg PM margin covers any small phase shift.", "design_structure": "Main stages: S1 vin->v1 (-), S2 v1->v2 (+), S3 v2->vout (-). Compensation paths: C(v1,vout), RC(v2,vout), GM(v1->vout,-). The existing C(v2,vout) is removed because RC(v2,vout) connects the same two nodes."}
+[2026-11-25 04:35:24 +   93.6s] Modifier selected RC(v2,vout) for ['FoM', 'GBW']; new structure ['C(v1,vout)', 'GM(v1->vout,-)', 'RC(v2,vout)']
+[2026-11-25 04:35:24 +   93.6s] === Circuit analysis (NMCF + RC(v2,vout)) ===
+[2026-11-25 04:35:36 +  105.6s] Analyzer Agent LLM call 1 (12.0s)
+[2026-11-25 04:35:36 +  105.6s] Analyzer Agent raw response:
+{"netlist": ["G1 (v1 0 vin 0) vccs gm=VAL_G1", "RO1 (v1 0) resistor r=VAL_A1/VAL_G1", "CO1 (v1 0) capacitor c=COUT(VAL_G1,VAL_A1)", "G2 (0 v2 v1 0) vccs gm=VAL_G2", "RO2 (v2 0) resistor r=VAL_A2/VAL_G2", "CO2 (v2 0) capacitor c=COUT(VAL_G2,VAL_A2)", "CI2 (v1 0) capacitor c=CIN(VAL_G2,VAL_A2)", "G3 (vout 0 v2 0) vccs gm=VAL_G3", "RO3 (vout 0) resistor r=VAL_A3/VAL_G3", "CO3 (vout 0) capacitor c=COUT(VAL_G3,VAL_A3)", "CI3 (v2 0) capacitor c=CIN(VAL_G3,VAL_A3)", "C1 (v1 vout) capacitor c=VAL_C1", "G4 (vout 0 v1 0) vccs gm=VAL_G4", "RO4 (vout 0) resistor r=VAL_A4/VAL_G4", "CO4 (vout 0) capacitor c=COUT(VAL_G4,VAL_A4)", "CI4 (v1 0) capacitor c=CIN(VAL_G4,VAL_A4)", "RC2_R (v2 x2) resistor r=VAL_R2", "RC2_C (x2 vout) capacitor c=VAL_C2"], "design_parameters": ["VAL_G1", "VAL_A1", "VAL_G2", "VAL_A2", "VAL_G3", "VAL_A3", "VAL_G4", "VAL_A4", "VAL_C1", "VAL_R2", "VAL_C2"], "parameter_bounds": {"VAL_G1": [1e-06, 0.01], "VAL_A1": [10, 300], "VAL_G2": [1e-06, 0.01], "VAL_A2": [10, 300], "VAL_G3": [1e-06, 0.01], "VAL_A3": [10, 300], "VAL_G4": [1e-06, 0.01], "VAL_A4": [10, 300], "VAL_C1": [1e-13, 5e-12], "VAL_R2": [100, 1000000.0], "VAL_C2": [1e-13, 5e-12]}}
+[2026-11-25 04:35:36 +  105.7s] Netlist:
+G1 (v1 0 vin 0) vccs gm=VAL_G1
+RO1 (v1 0) resistor r=VAL_A1/VAL_G1
+CO1 (v1 0) capacitor c=COUT(VAL_G1,VAL_A1)
+G2 (0 v2 v1 0) vccs gm=VAL_G2
+RO2 (v2 0) resistor r=VAL_A2/VAL_G2
+CO2 (v2 0) capacitor c=COUT(VAL_G2,VAL_A2)
+CI2 (v1 0) capacitor c=CIN(VAL_G2,VAL_A2)
+G3 (vout 0 v2 0) vccs gm=VAL_G3
+RO3 (vout 0) resistor r=VAL_A3/VAL_G3
+CO3 (vout 0) capacitor c=COUT(VAL_G3,VAL_A3)
+CI3 (v2 0) capacitor c=CIN(VAL_G3,VAL_A3)
+C1 (v1 vout) capacitor c=VAL_C1
+G4 (vout 0 v1 0) vccs gm=VAL_G4
+RO4 (vout 0) resistor r=VAL_A4/VAL_G4
+CO4 (vout 0) capacitor c=COUT(VAL_G4,VAL_A4)
+CI4 (v1 0) capacitor c=CIN(VAL_G4,VAL_A4)
+RC2_R (v2 x2) resistor r=VAL_R2
+RC2_C (x2 vout) capacitor c=VAL_C2
+[2026-11-25 04:35:36 +  105.7s] Parameter bounds:
+{
+  "VAL_A1": [
+    10.0,
+    300.0
+  ],
+  "VAL_A2": [
+    10.0,
+    300.0
+  ],
+  "VAL_A3": [
+    10.0,
+    300.0
+  ],
+  "VAL_A4": [
+    10.0,
+    300.0
+  ],
+  "VAL_C1": [
+    1e-13,
+    5e-12
+  ],
+  "VAL_C2": [
+    1e-13,
+    5e-12
+  ],
+  "VAL_G1": [
+    1e-06,
+    0.01
+  ],
+  "VAL_G2": [
+    1e-06,
+    0.01
+  ],
+  "VAL_G3": [
+    1e-06,
+    0.01
+  ],
+  "VAL_G4": [
+    1e-06,
+    0.01
+  ],
+  "VAL_R2": [
+    100.0,
+    1000000.0
+  ]
+}
+[2026-11-25 04:35:36 +  105.7s] === Parameter tuning (NMCF + RC(v2,vout)) ===
+[2026-11-25 04:35:49 +  118.9s] Sizer Agent LLM call 1 (13.2s)
+[2026-11-25 04:35:49 +  118.9s] Sizer Agent raw response:
+{"initial_values": {"VAL_A1": 31.58, "VAL_A2": 14.75, "VAL_A3": 77.7, "VAL_A4": 152.1, "VAL_C1": 2.17e-13, "VAL_C2": 3.0e-13, "VAL_G1": 1.07e-06, "VAL_G2": 1.2e-05, "VAL_G3": 0.0002, "VAL_G4": 1.66e-06, "VAL_R2": 100000.0}, "sigma0": 0.2, "reasoning": "I warm-started from the previous NMCF design and changed only the parts affected by the new structure or that limit FoM. The previous design met every constraint: 88.6 dB gain, 0.93 MHz GBW, 95.8 deg PM and 30.1 uW, giving FoM 309.\n\n(1) GBW. GBW is set by gm1/(2*pi*C1): 1.07 uS / (2*pi*0.217 pF) is about 0.8 MHz, which is consistent with the previous design. I kept G1 and C1 as they were.\n\n(2) Gain. The total gain A1*A2*A3 is about 3.6e4, or 91 dB. RL = 1 MOhm loads the output stage. I kept the stage gains and kept A3 high, which leaves margin above the 85 dB requirement.\n\n(3) Power. The power model gives Power = 1.8/15 * (2*G1 + 2*G2 + G3 + G4), where G4 is the feedforward stage driven from v1. G3 dominates this sum, at about 89% of the previous total. I lowered G3 slightly, from 223 uS to 200 uS. This cuts power and raises FoM. The output non-dominant pole gm3/CL stays at about 3.2 MHz, roughly 4x the GBW.\n\n(4) Compensation. The RC compensation branch now sits between v2 and vout rather than between v1 and vout. I assumed R2 and C2 form that branch; this is not given in the inputs.\n- I raised C2 slightly to 0.3 pF.\n- I reduced R2 to 100 kOhm. Its job is to place a LHP zero near the v2 and output non-dominant poles, which helps phase margin.\n- I kept the feedforward G4 small, so its RHP/LHP zero effect stays benign.\n- The previous PM of 96 deg leaves room to trade some phase margin for lower power.\n\n(5) Step size. I chose sigma0 = 0.2. This is a moderate step: the starting point is already feasible, so CMA-ES should refine locally while still exploring R2 and C2 under the new branch placement. Lowering G3 and G2 is the main way to improve FoM."}
+[2026-11-25 04:35:49 +  118.9s] Sizer configuration:
+{
+  "initial_values": {
+    "VAL_A1": 31.58,
+    "VAL_A2": 14.75,
+    "VAL_A3": 77.7,
+    "VAL_A4": 152.1,
+    "VAL_C1": 2.17e-13,
+    "VAL_C2": 3e-13,
+    "VAL_G1": 1.07e-06,
+    "VAL_G2": 1.2e-05,
+    "VAL_G3": 0.0002,
+    "VAL_G4": 1.66e-06,
+    "VAL_R2": 100000.0
+  },
+  "sigma0": 0.2,
+  "reasoning": "I warm-started from the previous NMCF design and changed only the parts affected by the new structure or that limit FoM. The previous design met every constraint: 88.6 dB gain, 0.93 MHz GBW, 95.8 deg PM and 30.1 uW, giving FoM 309.\n\n(1) GBW. GBW is set by gm1/(2*pi*C1): 1.07 uS / (2*pi*0.217 pF) is about 0.8 MHz, which is consistent with the previous design. I kept G1 and C1 as they were.\n\n(2) Gain. The total gain A1*A2*A3 is about 3.6e4, or 91 dB. RL = 1 MOhm loads the output stage. I kept the stage gains and kept A3 high, which leaves margin above the 85 dB requirement.\n\n(3) Power. The power model gives Power = 1.8/15 * (2*G1 + 2*G2 + G3 + G4), where G4 is the feedforward stage driven from v1. G3 dominates this sum, at about 89% of the previous total. I lowered G3 slightly, from 223 uS to 200 uS. This cuts power and raises FoM. The output non-dominant pole gm3/CL stays at about 3.2 MHz, roughly 4x the GBW.\n\n(4) Compensation. The RC compensation branch now sits between v2 and vout rather than between v1 and vout. I assumed R2 and C2 form that branch; this is not given in the inputs.\n- I raised C2 slightly to 0.3 pF.\n- I reduced R2 to 100 kOhm. Its job is to place a LHP zero near the v2 and output non-dominant poles, which helps phase margin.\n- I kept the feedforward G4 small, so its RHP/LHP zero effect stays benign.\n- The previous PM of 96 deg leaves room to trade some phase margin for lower power.\n\n(5) Step size. I chose sigma0 = 0.2. This is a moderate step: the starting point is already feasible, so CMA-ES should refine locally while still exploring R2 and C2 under the new branch placement. Lowering G3 and G2 is the main way to improve FoM."
+}
+[2026-11-25 04:35:49 +  119.0s]   sim   1: Gain=93.3dB GBW=3.809MHz PM=74.3 P=57.0uW FoM=668.0 NCV=0.140  {"VAL_A1": 30.27, "VAL_A2": 19.49, "VAL_A3": 101.6, "VAL_A4": 206.9, "VAL_C1": 6.149e-13, "VAL_C2": 5.046e-13, "VAL_G1": 1.43e-05, "VAL_G2": 4.722e-05, "VAL_G3": 0.0003468, "VAL_G4": 5.335e-06, "VAL_R2": 93990.0}
+[2026-11-25 04:35:49 +  119.0s]   sim   2: Gain=103.5dB GBW=13.779MHz PM=-180.0 P=21.6uW FoM=6392.6 NCV=4.273  {"VAL_A1": 70.7, "VAL_A2": 47.46, "VAL_A3": 94.13, "VAL_A4": 51.75, "VAL_C1": 1.002e-13, "VAL_C2": 1.769e-13, "VAL_G1": 2.035e-05, "VAL_G2": 2.079e-05, "VAL_G3": 9.258e-05, "VAL_G4": 4.754e-06, "VAL_R2": 800700.0}
+[2026-11-25 04:35:49 +  119.0s]   sim   3: Gain=78.8dB GBW=0.436MHz PM=51.3 P=3.3uW FoM=1306.2 NCV=0.517  {"VAL_A1": 69.99, "VAL_A2": 10.65, "VAL_A3": 79.91, "VAL_A4": 107.7, "VAL_C1": 4.005e-13, "VAL_C2": 2.221e-12, "VAL_G1": 1.688e-06, "VAL_G2": 3.749e-06, "VAL_G3": 1.372e-05, "VAL_G4": 3.235e-06, "VAL_R2": 780600.0}
+[2026-11-25 04:35:49 +  119.0s]   sim   4: Gain=106.0dB GBW=0.759MHz PM=25.7 P=71.8uW FoM=105.6 NCV=0.969  {"VAL_A1": 74.97, "VAL_A2": 59.89, "VAL_A3": 48.37, "VAL_A4": 80.29, "VAL_C1": 1.351e-13, "VAL_C2": 4.421e-13, "VAL_G1": 1.612e-06, "VAL_G2": 1.002e-06, "VAL_G3": 0.0005916, "VAL_G4": 1.84e-06, "VAL_R2": 49440.0}
+[2026-11-25 04:35:49 +  119.0s]   sim   5: Gain=93.0dB GBW=1.288MHz PM=82.6 P=33.4uW FoM=386.2 NCV=0.000  {"VAL_A1": 17.15, "VAL_A2": 31.78, "VAL_A3": 123.2, "VAL_A4": 175.1, "VAL_C1": 1.377e-13, "VAL_C2": 1.458e-13, "VAL_G1": 1.018e-06, "VAL_G2": 1.341e-05, "VAL_G3": 0.0002459, "VAL_G4": 3.157e-06, "VAL_R2": 16860.0}
+[2026-11-25 04:35:49 +  119.0s]   sim   6: Gain=95.0dB GBW=4.943MHz PM=5.6 P=35.7uW FoM=1383.0 NCV=0.899  {"VAL_A1": 26.16, "VAL_A2": 32.0, "VAL_A3": 91.46, "VAL_A4": 116.7, "VAL_C1": 2.248e-13, "VAL_C2": 1.858e-13, "VAL_G1": 3.9e-06, "VAL_G2": 1.384e-05, "VAL_G3": 0.0002607, "VAL_G4": 1.698e-06, "VAL_R2": 29460.0}
+[2026-11-25 04:35:49 +  119.0s]   sim   7: Gain=87.1dB GBW=1.308MHz PM=75.8 P=11.9uW FoM=1102.6 NCV=0.000  {"VAL_A1": 60.31, "VAL_A2": 12.53, "VAL_A3": 77.96, "VAL_A4": 93.6, "VAL_C1": 1.944e-13, "VAL_C2": 1.898e-13, "VAL_G1": 1.416e-06, "VAL_G2": 2.223e-05, "VAL_G3": 4.971e-05, "VAL_G4": 1.861e-06, "VAL_R2": 15500.0}
+[2026-11-25 04:35:49 +  119.0s]   sim   8: Gain=99.9dB GBW=2.104MHz PM=-180.0 P=23.2uW FoM=906.5 NCV=4.273  {"VAL_A1": 36.44, "VAL_A2": 33.25, "VAL_A3": 157.1, "VAL_A4": 85.77, "VAL_C1": 2.716e-13, "VAL_C2": 2.191e-13, "VAL_G1": 6.88e-06, "VAL_G2": 2.386e-06, "VAL_G3": 0.0001724, "VAL_G4": 2.478e-06, "VAL_R2": 32790.0}
+[2026-11-25 04:35:49 +  119.0s]   sim   9: Gain=85.9dB GBW=0.971MHz PM=81.9 P=75.8uW FoM=128.2 NCV=0.515  {"VAL_A1": 64.94, "VAL_A2": 10.53, "VAL_A3": 79.94, "VAL_A4": 57.4, "VAL_C1": 4.715e-13, "VAL_C2": 1.006e-13, "VAL_G1": 2.906e-06, "VAL_G2": 0.0002893, "VAL_G3": 4.567e-05, "VAL_G4": 1.33e-06, "VAL_R2": 477200.0}
+[2026-11-25 04:35:49 +  119.0s]   sim  10: Gain=102.8dB GBW=2.257MHz PM=8.3 P=149.7uW FoM=150.8 NCV=2.843  {"VAL_A1": 40.43, "VAL_A2": 44.38, "VAL_A3": 82.57, "VAL_A4": 55.01, "VAL_C1": 2.151e-13, "VAL_C2": 1.095e-13, "VAL_G1": 3.643e-06, "VAL_G2": 1.493e-06, "VAL_G3": 0.001236, "VAL_G4": 1.173e-06, "VAL_R2": 30570.0}
+[2026-11-25 04:35:49 +  119.0s]   generation 0 done (0.12s Spectre for 10 candidates)
+[2026-11-25 04:35:50 +  119.2s]   sim  11: Gain=92.1dB GBW=1.885MHz PM=-180.0 P=53.2uW FoM=354.4 NCV=4.336  {"VAL_A1": 21.05, "VAL_A2": 11.11, "VAL_A3": 300.0, "VAL_A4": 60.75, "VAL_C1": 2.39e-13, "VAL_C2": 1.011e-13, "VAL_G1": 1.038e-06, "VAL_G2": 9.449e-06, "VAL_G3": 0.0004203, "VAL_G4": 1.851e-06, "VAL_R2": 1291.0}
+[2026-11-25 04:35:50 +  119.2s]   sim  12: Gain=99.7dB GBW=5.637MHz PM=-180.0 P=25.1uW FoM=2244.9 NCV=4.273  {"VAL_A1": 36.84, "VAL_A2": 40.53, "VAL_A3": 131.2, "VAL_A4": 268.9, "VAL_C1": 1.246e-13, "VAL_C2": 1.502e-13, "VAL_G1": 1.026e-06, "VAL_G2": 3.864e-05, "VAL_G3": 0.0001275, "VAL_G4": 2.415e-06, "VAL_R2": 3769.0}
+[2026-11-25 04:35:50 +  119.2s]   sim  13: Gain=86.7dB GBW=0.500MHz PM=87.5 P=12.6uW FoM=397.9 NCV=0.285  {"VAL_A1": 32.09, "VAL_A2": 25.76, "VAL_A3": 61.75, "VAL_A4": 62.48, "VAL_C1": 3.668e-13, "VAL_C2": 1.12e-13, "VAL_G1": 1.144e-06, "VAL_G2": 2.44e-05, "VAL_G3": 4.864e-05, "VAL_G4": 5.086e-06, "VAL_R2": 28860.0}
+[2026-11-25 04:35:50 +  119.2s]   sim  14: Gain=91.4dB GBW=8.881MHz PM=-180.0 P=38.6uW FoM=2298.1 NCV=4.273  {"VAL_A1": 21.54, "VAL_A2": 24.96, "VAL_A3": 176.0, "VAL_A4": 131.9, "VAL_C1": 1.613e-13, "VAL_C2": 2.254e-13, "VAL_G1": 6.225e-06, "VAL_G2": 9.528e-05, "VAL_G3": 0.0001163, "VAL_G4": 2.771e-06, "VAL_R2": 5041.0}
+[2026-11-25 04:35:50 +  119.2s]   sim  15: Gain=101.0dB GBW=4.684MHz PM=-180.0 P=42.6uW FoM=1100.6 NCV=4.273  {"VAL_A1": 79.4, "VAL_A2": 16.14, "VAL_A3": 122.8, "VAL_A4": 214.8, "VAL_C1": 1.649e-13, "VAL_C2": 3.77e-13, "VAL_G1": 3.308e-06, "VAL_G2": 2.117e-05, "VAL_G3": 0.0003046, "VAL_G4": 1.082e-06, "VAL_R2": 14390.0}
+[2026-11-25 04:35:50 +  119.2s]   sim  16: Gain=78.3dB GBW=1.212MHz PM=52.9 P=120.0uW FoM=101.0 NCV=1.517  {"VAL_A1": 11.02, "VAL_A2": 19.21, "VAL_A3": 40.72, "VAL_A4": 174.4, "VAL_C1": 4.322e-13, "VAL_C2": 6.596e-13, "VAL_G1": 4.189e-06, "VAL_G2": 7.216e-06, "VAL_G3": 0.0009698, "VAL_G4": 7.624e-06, "VAL_R2": 934.6}
+[2026-11-25 04:35:50 +  119.2s]   sim  17: Gain=84.1dB GBW=1.839MHz PM=87.1 P=288.4uW FoM=63.8 NCV=4.779  {"VAL_A1": 11.85, "VAL_A2": 14.05, "VAL_A3": 100.8, "VAL_A4": 74.36, "VAL_C1": 1.001e-13, "VAL_C2": 1.294e-13, "VAL_G1": 1.129e-06, "VAL_G2": 4.377e-05, "VAL_G3": 0.002309, "VAL_G4": 4.272e-06, "VAL_R2": 46580.0}
+[2026-11-25 04:35:50 +  119.2s]   sim  18: Gain=80.4dB GBW=0.748MHz PM=85.1 P=321.7uW FoM=23.3 NCV=5.489  {"VAL_A1": 21.95, "VAL_A2": 18.64, "VAL_A3": 25.88, "VAL_A4": 64.41, "VAL_C1": 2.029e-13, "VAL_C2": 3.65e-13, "VAL_G1": 1.001e-06, "VAL_G2": 1.743e-05, "VAL_G3": 0.002633, "VAL_G4": 1.092e-05, "VAL_R2": 269500.0}
+[2026-11-25 04:35:50 +  119.2s]   sim  19: Gain=87.8dB GBW=5.402MHz PM=-180.0 P=19.8uW FoM=2730.1 NCV=4.273  {"VAL_A1": 60.08, "VAL_A2": 12.92, "VAL_A3": 41.26, "VAL_A4": 110.6, "VAL_C1": 1.534e-13, "VAL_C2": 1.314e-13, "VAL_G1": 7.01e-06, "VAL_G2": 6.923e-06, "VAL_G3": 0.0001359, "VAL_G4": 1.162e-06, "VAL_R2": 15920.0}
+[2026-11-25 04:35:50 +  119.2s]   sim  20: Gain=98.0dB GBW=0.468MHz PM=72.6 P=43.0uW FoM=108.8 NCV=0.332  {"VAL_A1": 23.84, "VAL_A2": 30.2, "VAL_A3": 161.4, "VAL_A4": 121.3, "VAL_C1": 3.494e-13, "VAL_C2": 3.568e-13, "VAL_G1": 1.013e-06, "VAL_G2": 3.786e-06, "VAL_G3": 0.0003474, "VAL_G4": 1.01e-06, "VAL_R2": 29500.0}
+[2026-11-25 04:35:50 +  119.2s]   generation 1 done (0.13s Spectre for 10 candidates)
+[2026-11-25 04:35:50 +  119.4s]   sim  21: Gain=97.8dB GBW=1.774MHz PM=-180.0 P=60.8uW FoM=291.9 NCV=4.489  {"VAL_A1": 46.43, "VAL_A2": 19.8, "VAL_A3": 103.7, "VAL_A4": 64.27, "VAL_C1": 2.04e-13, "VAL_C2": 1.213e-13, "VAL_G1": 3.346e-06, "VAL_G2": 1.069e-06, "VAL_G3": 0.0004938, "VAL_G4": 3.941e-06, "VAL_R2": 4350.0}
+[2026-11-25 04:35:50 +  119.4s]   sim  22: Gain=90.7dB GBW=1.420MHz PM=-180.0 P=25.0uW FoM=568.5 NCV=4.273  {"VAL_A1": 10.17, "VAL_A2": 33.97, "VAL_A3": 201.0, "VAL_A4": 96.46, "VAL_C1": 1.712e-13, "VAL_C2": 1.135e-13, "VAL_G1": 1.055e-06, "VAL_G2": 2.335e-06, "VAL_G3": 0.0001999, "VAL_G4": 1.394e-06, "VAL_R2": 14510.0}
+[2026-11-25 04:35:50 +  119.4s]   sim  23: Gain=90.5dB GBW=7.404MHz PM=-180.0 P=35.3uW FoM=2098.0 NCV=4.273  {"VAL_A1": 42.89, "VAL_A2": 15.97, "VAL_A3": 65.76, "VAL_A4": 296.5, "VAL_C1": 1.006e-13, "VAL_C2": 3.624e-13, "VAL_G1": 4.51e-06, "VAL_G2": 4.287e-05, "VAL_G3": 0.0001957, "VAL_G4": 3.59e-06, "VAL_R2": 11530.0}
+[2026-11-25 04:35:50 +  119.4s]   sim  24: Gain=85.9dB GBW=1.775MHz PM=-180.0 P=10.6uW FoM=1682.7 NCV=4.273  {"VAL_A1": 83.48, "VAL_A2": 13.06, "VAL_A3": 54.96, "VAL_A4": 63.14, "VAL_C1": 1.868e-13, "VAL_C2": 9.113e-13, "VAL_G1": 2.702e-05, "VAL_G2": 2.677e-06, "VAL_G3": 2.729e-05, "VAL_G4": 1.252e-06, "VAL_R2": 34820.0}
+[2026-11-25 04:35:50 +  119.4s]   sim  25: Gain=69.5dB GBW=1.025MHz PM=-180.0 P=8.2uW FoM=1244.5 NCV=4.455  {"VAL_A1": 74.02, "VAL_A2": 10.13, "VAL_A3": 101.7, "VAL_A4": 159.0, "VAL_C1": 4.571e-13, "VAL_C2": 2.271e-13, "VAL_G1": 2.936e-05, "VAL_G2": 1.166e-06, "VAL_G3": 3.86e-06, "VAL_G4": 3.711e-06, "VAL_R2": 19030.0}
+[2026-11-25 04:35:50 +  119.4s]   sim  26: Gain=97.1dB GBW=4.923MHz PM=-180.0 P=22.1uW FoM=2229.1 NCV=4.273  {"VAL_A1": 31.77, "VAL_A2": 35.55, "VAL_A3": 118.7, "VAL_A4": 105.7, "VAL_C1": 1.784e-13, "VAL_C2": 1.31e-13, "VAL_G1": 2.498e-06, "VAL_G2": 1.644e-05, "VAL_G3": 0.0001419, "VAL_G4": 4.3e-06, "VAL_R2": 4354.0}
+[2026-11-25 04:35:50 +  119.4s]   sim  27: Gain=80.1dB GBW=1.897MHz PM=-180.0 P=9.8uW FoM=1929.8 NCV=4.330  {"VAL_A1": 34.64, "VAL_A2": 12.94, "VAL_A3": 35.66, "VAL_A4": 196.2, "VAL_C1": 1.028e-13, "VAL_C2": 3.933e-13, "VAL_G1": 7.396e-06, "VAL_G2": 1.653e-06, "VAL_G3": 6.232e-05, "VAL_G4": 1.511e-06, "VAL_R2": 8285.0}
+[2026-11-25 04:35:50 +  119.4s]   sim  28: Gain=70.5dB GBW=0.793MHz PM=80.3 P=15.5uW FoM=512.8 NCV=0.171  {"VAL_A1": 10.0, "VAL_A2": 10.87, "VAL_A3": 156.6, "VAL_A4": 90.07, "VAL_C1": 2.553e-13, "VAL_C2": 2.59e-13, "VAL_G1": 1.237e-06, "VAL_G2": 4.313e-05, "VAL_G3": 3.867e-05, "VAL_G4": 1.434e-06, "VAL_R2": 4199.0}
+[2026-11-25 04:35:50 +  119.4s]   sim  29: Gain=104.6dB GBW=1.169MHz PM=88.6 P=258.7uW FoM=45.2 NCV=4.174  {"VAL_A1": 41.0, "VAL_A2": 32.22, "VAL_A3": 136.9, "VAL_A4": 103.5, "VAL_C1": 1.844e-13, "VAL_C2": 1.003e-13, "VAL_G1": 1.324e-06, "VAL_G2": 4.401e-05, "VAL_G3": 0.002062, "VAL_G4": 2.976e-06, "VAL_R2": 24100.0}
+[2026-11-25 04:35:50 +  119.4s]   sim  30: Gain=83.7dB GBW=0.665MHz PM=87.0 P=20.7uW FoM=321.7 NCV=0.066  {"VAL_A1": 39.12, "VAL_A2": 16.16, "VAL_A3": 30.81, "VAL_A4": 240.8, "VAL_C1": 2.442e-13, "VAL_C2": 1.03e-13, "VAL_G1": 1.016e-06, "VAL_G2": 2.239e-05, "VAL_G3": 0.0001151, "VAL_G4": 1.032e-05, "VAL_R2": 17010.0}
+[2026-11-25 04:35:50 +  119.4s]   generation 2 done (0.22s Spectre for 10 candidates)
+[2026-11-25 04:35:50 +  119.5s]   sim  31: Gain=94.5dB GBW=0.853MHz PM=88.4 P=94.5uW FoM=90.3 NCV=0.889  {"VAL_A1": 25.54, "VAL_A2": 21.45, "VAL_A3": 114.2, "VAL_A4": 119.6, "VAL_C1": 2.118e-13, "VAL_C2": 1.219e-13, "VAL_G1": 1.123e-06, "VAL_G2": 3.316e-05, "VAL_G3": 0.0007018, "VAL_G4": 1.687e-05, "VAL_R2": 49230.0}
+[2026-11-25 04:35:50 +  119.5s]   sim  32: Gain=87.2dB GBW=2.814MHz PM=-180.0 P=13.7uW FoM=2053.2 NCV=4.273  {"VAL_A1": 38.1, "VAL_A2": 18.95, "VAL_A3": 60.67, "VAL_A4": 128.8, "VAL_C1": 1.08e-13, "VAL_C2": 1.035e-13, "VAL_G1": 4.989e-06, "VAL_G2": 2.234e-06, "VAL_G3": 7.547e-05, "VAL_G4": 2.43e-05, "VAL_R2": 7134.0}
+[2026-11-25 04:35:50 +  119.5s]   sim  33: Gain=84.9dB GBW=1.804MHz PM=76.7 P=16.1uW FoM=1118.5 NCV=0.001  {"VAL_A1": 31.11, "VAL_A2": 25.04, "VAL_A3": 55.48, "VAL_A4": 231.6, "VAL_C1": 1.246e-13, "VAL_C2": 1.025e-13, "VAL_G1": 1.264e-06, "VAL_G2": 4.17e-05, "VAL_G3": 3.88e-05, "VAL_G4": 9.704e-06, "VAL_R2": 6000.0}
+[2026-11-25 04:35:50 +  119.5s]   sim  34: Gain=95.9dB GBW=1.260MHz PM=46.2 P=196.0uW FoM=64.3 NCV=3.080  {"VAL_A1": 53.49, "VAL_A2": 11.12, "VAL_A3": 112.4, "VAL_A4": 245.2, "VAL_C1": 1.291e-13, "VAL_C2": 1.923e-13, "VAL_G1": 1.011e-06, "VAL_G2": 3.534e-06, "VAL_G3": 0.001614, "VAL_G4": 1.032e-05, "VAL_R2": 2448.0}
+[2026-11-25 04:35:50 +  119.5s]   sim  35: Gain=68.5dB GBW=0.735MHz PM=51.9 P=163.1uW FoM=45.1 NCV=2.514  {"VAL_A1": 38.46, "VAL_A2": 12.0, "VAL_A3": 188.8, "VAL_A4": 142.0, "VAL_C1": 2.099e-13, "VAL_C2": 1.03e-13, "VAL_G1": 1.186e-06, "VAL_G2": 0.0006722, "VAL_G3": 5.61e-06, "VAL_G4": 7.071e-06, "VAL_R2": 7236.0}
+[2026-11-25 04:35:50 +  119.5s]   sim  36: Gain=95.0dB GBW=2.246MHz PM=71.9 P=23.6uW FoM=951.1 NCV=0.000  {"VAL_A1": 40.59, "VAL_A2": 40.38, "VAL_A3": 42.73, "VAL_A4": 111.4, "VAL_C1": 1.044e-13, "VAL_C2": 1.001e-13, "VAL_G1": 1.215e-06, "VAL_G2": 6.925e-06, "VAL_G3": 0.0001794, "VAL_G4": 1.185e-06, "VAL_R2": 26610.0}
+[2026-11-25 04:35:50 +  119.5s]   sim  37: Gain=97.6dB GBW=1.132MHz PM=18.8 P=52.5uW FoM=215.6 NCV=0.708  {"VAL_A1": 50.79, "VAL_A2": 26.38, "VAL_A3": 65.32, "VAL_A4": 201.6, "VAL_C1": 1.01e-13, "VAL_C2": 2.39e-13, "VAL_G1": 1.464e-06, "VAL_G2": 1.041e-06, "VAL_G3": 0.0004298, "VAL_G4": 2.542e-06, "VAL_R2": 23780.0}
+[2026-11-25 04:35:50 +  119.5s]   sim  38: Gain=74.6dB GBW=1.684MHz PM=-180.0 P=3.0uW FoM=5561.9 NCV=4.396  {"VAL_A1": 43.19, "VAL_A2": 16.36, "VAL_A3": 35.08, "VAL_A4": 73.13, "VAL_C1": 1.235e-13, "VAL_C2": 1e-13, "VAL_G1": 4.132e-06, "VAL_G2": 3.097e-06, "VAL_G3": 9.696e-06, "VAL_G4": 1.075e-06, "VAL_R2": 9517.0}
+[2026-11-25 04:35:50 +  119.5s]   sim  39: Gain=97.4dB GBW=0.498MHz PM=88.2 P=24.0uW FoM=207.7 NCV=0.288  {"VAL_A1": 69.18, "VAL_A2": 33.99, "VAL_A3": 73.51, "VAL_A4": 131.6, "VAL_C1": 3.232e-13, "VAL_C2": 2.757e-13, "VAL_G1": 1.005e-06, "VAL_G2": 7.02e-05, "VAL_G3": 5.547e-05, "VAL_G4": 1.988e-06, "VAL_R2": 15900.0}
+[2026-11-25 04:35:50 +  119.5s]   sim  40: Gain=101.7dB GBW=1.208MHz PM=67.2 P=48.4uW FoM=249.4 NCV=0.000  {"VAL_A1": 46.53, "VAL_A2": 41.26, "VAL_A3": 76.95, "VAL_A4": 251.8, "VAL_C1": 1.535e-13, "VAL_C2": 2.512e-13, "VAL_G1": 1.134e-06, "VAL_G2": 7.922e-06, "VAL_G3": 0.0003722, "VAL_G4": 1.331e-05, "VAL_R2": 25030.0}
+[2026-11-25 04:35:50 +  119.5s]   generation 3 done (0.13s Spectre for 10 candidates)
+[2026-11-25 04:35:50 +  119.7s]   sim  41: Gain=77.1dB GBW=0.991MHz PM=-180.0 P=2.7uW FoM=3649.5 NCV=4.366  {"VAL_A1": 32.47, "VAL_A2": 28.97, "VAL_A3": 39.21, "VAL_A4": 66.25, "VAL_C1": 1.044e-13, "VAL_C2": 1.029e-13, "VAL_G1": 2.231e-06, "VAL_G2": 1e-06, "VAL_G3": 1.005e-05, "VAL_G4": 6.118e-06, "VAL_R2": 1548.0}
+[2026-11-25 04:35:50 +  119.7s]   sim  42: Gain=79.4dB GBW=4.387MHz PM=-180.0 P=9.8uW FoM=4477.1 NCV=4.338  {"VAL_A1": 87.06, "VAL_A2": 15.1, "VAL_A3": 14.81, "VAL_A4": 178.0, "VAL_C1": 1.132e-13, "VAL_C2": 1.135e-13, "VAL_G1": 2.59e-05, "VAL_G2": 7.504e-06, "VAL_G3": 1.366e-05, "VAL_G4": 1.175e-06, "VAL_R2": 1342.0}
+[2026-11-25 04:35:50 +  119.7s]   sim  43: Gain=83.7dB GBW=1.513MHz PM=-180.0 P=6.5uW FoM=2313.4 NCV=4.288  {"VAL_A1": 52.08, "VAL_A2": 12.52, "VAL_A3": 49.05, "VAL_A4": 78.71, "VAL_C1": 1.94e-13, "VAL_C2": 1.163e-13, "VAL_G1": 2.017e-06, "VAL_G2": 1.613e-06, "VAL_G3": 4.588e-05, "VAL_G4": 1.349e-06, "VAL_R2": 655.4}
+[2026-11-25 04:35:50 +  119.7s]   sim  44: Gain=81.1dB GBW=1.916MHz PM=-180.0 P=9.7uW FoM=1984.4 NCV=4.318  {"VAL_A1": 79.13, "VAL_A2": 13.37, "VAL_A3": 12.96, "VAL_A4": 165.4, "VAL_C1": 1.068e-13, "VAL_C2": 3.422e-13, "VAL_G1": 1.222e-06, "VAL_G2": 6.523e-06, "VAL_G3": 6.269e-05, "VAL_G4": 2.275e-06, "VAL_R2": 1484.0}
+[2026-11-25 04:35:50 +  119.7s]   sim  45: Gain=71.4dB GBW=1.872MHz PM=-180.0 P=5.8uW FoM=3210.2 NCV=4.432  {"VAL_A1": 47.47, "VAL_A2": 13.89, "VAL_A3": 38.24, "VAL_A4": 168.7, "VAL_C1": 2.669e-13, "VAL_C2": 1.105e-13, "VAL_G1": 4.102e-06, "VAL_G2": 1.634e-05, "VAL_G3": 6.578e-06, "VAL_G4": 1.147e-06, "VAL_R2": 6187.0}
+[2026-11-25 04:35:50 +  119.7s]   sim  46: Gain=74.0dB GBW=3.022MHz PM=-180.0 P=6.9uW FoM=4408.0 NCV=4.402  {"VAL_A1": 41.2, "VAL_A2": 11.06, "VAL_A3": 29.12, "VAL_A4": 95.2, "VAL_C1": 1.68e-13, "VAL_C2": 1.002e-13, "VAL_G1": 4.039e-06, "VAL_G2": 1.382e-05, "VAL_G3": 1.795e-05, "VAL_G4": 3.457e-06, "VAL_R2": 18430.0}
+[2026-11-25 04:35:50 +  119.7s]   sim  47: Gain=78.6dB GBW=1.603MHz PM=23.6 P=8.0uW FoM=2008.9 NCV=0.645  {"VAL_A1": 88.96, "VAL_A2": 12.91, "VAL_A3": 37.87, "VAL_A4": 93.24, "VAL_C1": 1.003e-13, "VAL_C2": 1.108e-13, "VAL_G1": 1.004e-06, "VAL_G2": 2.646e-05, "VAL_G3": 9.242e-06, "VAL_G4": 2.32e-06, "VAL_R2": 24640.0}
+[2026-11-25 04:35:50 +  119.7s]   sim  48: Gain=88.9dB GBW=3.313MHz PM=-180.0 P=11.5uW FoM=2889.5 NCV=4.273  {"VAL_A1": 121.4, "VAL_A2": 35.21, "VAL_A3": 38.95, "VAL_A4": 157.1, "VAL_C1": 1.755e-13, "VAL_C2": 1.024e-13, "VAL_G1": 3.733e-05, "VAL_G2": 5.338e-06, "VAL_G3": 7.855e-06, "VAL_G4": 2.361e-06, "VAL_R2": 514.1}
+[2026-11-25 04:35:50 +  119.7s]   sim  49: Gain=85.5dB GBW=1.739MHz PM=63.0 P=83.1uW FoM=209.2 NCV=0.662  {"VAL_A1": 48.55, "VAL_A2": 14.54, "VAL_A3": 27.85, "VAL_A4": 104.1, "VAL_C1": 1.271e-13, "VAL_C2": 1.631e-13, "VAL_G1": 1.438e-06, "VAL_G2": 4.39e-06, "VAL_G3": 0.0006766, "VAL_G4": 4.225e-06, "VAL_R2": 3029.0}
+[2026-11-25 04:35:50 +  119.7s]   sim  50: Gain=85.9dB GBW=5.572MHz PM=-180.0 P=17.4uW FoM=3195.9 NCV=4.273  {"VAL_A1": 44.53, "VAL_A2": 17.63, "VAL_A3": 50.76, "VAL_A4": 202.3, "VAL_C1": 2.646e-13, "VAL_C2": 2.896e-13, "VAL_G1": 2.793e-05, "VAL_G2": 1.909e-05, "VAL_G3": 5.021e-05, "VAL_G4": 1.03e-06, "VAL_R2": 18950.0}
+[2026-11-25 04:35:50 +  119.7s]   generation 4 done (0.12s Spectre for 10 candidates)
+[2026-11-25 04:35:50 +  119.8s]   sim  51: Gain=75.1dB GBW=2.438MHz PM=-180.0 P=5.9uW FoM=4141.0 NCV=4.389  {"VAL_A1": 91.98, "VAL_A2": 16.21, "VAL_A3": 11.81, "VAL_A4": 177.1, "VAL_C1": 1.015e-13, "VAL_C2": 1.948e-13, "VAL_G1": 9.137e-06, "VAL_G2": 1.208e-05, "VAL_G3": 5.615e-06, "VAL_G4": 1.011e-06, "VAL_R2": 8341.0}
+[2026-11-25 04:35:50 +  119.8s]   sim  52: Gain=86.9dB GBW=3.830MHz PM=-180.0 P=9.4uW FoM=4093.7 NCV=4.273  {"VAL_A1": 146.6, "VAL_A2": 20.95, "VAL_A3": 18.32, "VAL_A4": 171.7, "VAL_C1": 1.051e-13, "VAL_C2": 2.11e-13, "VAL_G1": 1.511e-05, "VAL_G2": 1.725e-05, "VAL_G3": 1.193e-05, "VAL_G4": 1.3e-06, "VAL_R2": 22570.0}
+[2026-11-25 04:35:50 +  119.8s]   sim  53: Gain=85.0dB GBW=6.238MHz PM=-180.0 P=15.2uW FoM=4101.0 NCV=4.273  {"VAL_A1": 52.01, "VAL_A2": 17.74, "VAL_A3": 60.32, "VAL_A4": 214.8, "VAL_C1": 1.239e-13, "VAL_C2": 2.349e-13, "VAL_G1": 2.172e-05, "VAL_G2": 2.697e-05, "VAL_G3": 2.834e-05, "VAL_G4": 1.053e-06, "VAL_R2": 19490.0}
+[2026-11-25 04:35:50 +  119.8s]   sim  54: Gain=85.0dB GBW=6.198MHz PM=-180.0 P=16.3uW FoM=3795.4 NCV=4.273  {"VAL_A1": 79.9, "VAL_A2": 10.98, "VAL_A3": 26.27, "VAL_A4": 140.5, "VAL_C1": 1.226e-13, "VAL_C2": 1.465e-13, "VAL_G1": 6.752e-06, "VAL_G2": 1.369e-05, "VAL_G3": 9.073e-05, "VAL_G4": 4.478e-06, "VAL_R2": 356.9}
+[2026-11-25 04:35:50 +  119.8s]   sim  55: Gain=62.6dB GBW=3.173MHz PM=-180.0 P=13.1uW FoM=2424.1 NCV=4.537  {"VAL_A1": 25.52, "VAL_A2": 15.95, "VAL_A3": 27.55, "VAL_A4": 68.92, "VAL_C1": 1.066e-13, "VAL_C2": 1.913e-13, "VAL_G1": 7.152e-06, "VAL_G2": 4.474e-05, "VAL_G3": 3.729e-06, "VAL_G4": 1.558e-06, "VAL_R2": 4541.0}
+[2026-11-25 04:35:50 +  119.8s]   sim  56: Gain=80.3dB GBW=5.615MHz PM=-180.0 P=13.9uW FoM=4036.1 NCV=4.328  {"VAL_A1": 57.6, "VAL_A2": 23.75, "VAL_A3": 31.03, "VAL_A4": 144.6, "VAL_C1": 1.671e-13, "VAL_C2": 1.002e-13, "VAL_G1": 3.016e-05, "VAL_G2": 2.187e-05, "VAL_G3": 1.006e-05, "VAL_G4": 1.802e-06, "VAL_R2": 20530.0}
+[2026-11-25 04:35:50 +  119.8s]   sim  57: Gain=75.1dB GBW=9.603MHz PM=-180.0 P=22.8uW FoM=4210.8 NCV=4.389  {"VAL_A1": 62.85, "VAL_A2": 13.14, "VAL_A3": 10.04, "VAL_A4": 115.5, "VAL_C1": 1.364e-13, "VAL_C2": 1.323e-13, "VAL_G1": 4.958e-05, "VAL_G2": 3.377e-05, "VAL_G3": 2.23e-05, "VAL_G4": 1.044e-06, "VAL_R2": 3141.0}
+[2026-11-25 04:35:50 +  119.8s]   sim  58: Gain=78.9dB GBW=1.972MHz PM=-180.0 P=4.4uW FoM=4445.5 NCV=4.345  {"VAL_A1": 75.12, "VAL_A2": 34.51, "VAL_A3": 23.53, "VAL_A4": 121.8, "VAL_C1": 1.351e-13, "VAL_C2": 1.063e-13, "VAL_G1": 5.513e-06, "VAL_G2": 1.018e-05, "VAL_G3": 3.963e-06, "VAL_G4": 1.613e-06, "VAL_R2": 909.1}
+[2026-11-25 04:35:50 +  119.8s]   sim  59: Gain=71.8dB GBW=7.644MHz PM=-180.0 P=37.7uW FoM=2029.4 NCV=4.428  {"VAL_A1": 78.74, "VAL_A2": 13.83, "VAL_A3": 35.38, "VAL_A4": 167.7, "VAL_C1": 1.028e-13, "VAL_C2": 1.199e-13, "VAL_G1": 0.0001311, "VAL_G2": 2.215e-05, "VAL_G3": 3.759e-06, "VAL_G4": 3.553e-06, "VAL_R2": 580.6}
+[2026-11-25 04:35:50 +  119.8s]   sim  60: Gain=75.4dB GBW=3.898MHz PM=-180.0 P=10.4uW FoM=3738.1 NCV=4.386  {"VAL_A1": 68.67, "VAL_A2": 14.14, "VAL_A3": 11.42, "VAL_A4": 102.9, "VAL_C1": 2.561e-13, "VAL_C2": 1.052e-13, "VAL_G1": 2.654e-05, "VAL_G2": 9.621e-06, "VAL_G3": 1.287e-05, "VAL_G4": 1.707e-06, "VAL_R2": 4835.0}
+[2026-11-25 04:35:50 +  119.8s]   generation 5 done (0.12s Spectre for 10 candidates)
+[2026-11-25 04:35:50 +  120.0s]   sim  61: Gain=71.5dB GBW=3.768MHz PM=-180.0 P=46.3uW FoM=814.0 NCV=4.431  {"VAL_A1": 50.12, "VAL_A2": 18.91, "VAL_A3": 57.98, "VAL_A4": 103.9, "VAL_C1": 1.668e-13, "VAL_C2": 1.674e-13, "VAL_G1": 0.0001871, "VAL_G2": 3.079e-06, "VAL_G3": 4.259e-06, "VAL_G4": 1.09e-06, "VAL_R2": 5560.0}
+[2026-11-25 04:35:50 +  120.0s]   sim  62: Gain=61.1dB GBW=1.231MHz PM=-180.0 P=4.8uW FoM=2558.8 NCV=4.554  {"VAL_A1": 73.2, "VAL_A2": 10.94, "VAL_A3": 10.77, "VAL_A4": 299.4, "VAL_C1": 2.226e-13, "VAL_C2": 1.026e-13, "VAL_G1": 9.039e-06, "VAL_G2": 9.06e-06, "VAL_G3": 1.388e-06, "VAL_G4": 2.507e-06, "VAL_R2": 13570.0}
+[2026-11-25 04:35:50 +  120.0s]   sim  63: Gain=97.7dB GBW=4.520MHz PM=-180.0 P=14.0uW FoM=3235.2 NCV=4.273  {"VAL_A1": 193.1, "VAL_A2": 53.42, "VAL_A3": 18.86, "VAL_A4": 179.9, "VAL_C1": 1.51e-13, "VAL_C2": 1.139e-13, "VAL_G1": 3.714e-05, "VAL_G2": 1.132e-05, "VAL_G3": 1.255e-05, "VAL_G4": 6.939e-06, "VAL_R2": 12580.0}
+[2026-11-25 04:35:50 +  120.0s]   sim  64: Gain=71.5dB GBW=1.537MHz PM=-180.0 P=5.0uW FoM=3069.4 NCV=4.432  {"VAL_A1": 110.3, "VAL_A2": 10.21, "VAL_A3": 12.14, "VAL_A4": 150.9, "VAL_C1": 1.213e-13, "VAL_C2": 1.273e-13, "VAL_G1": 9.022e-06, "VAL_G2": 2.532e-06, "VAL_G3": 2.959e-06, "VAL_G4": 1.566e-05, "VAL_R2": 11950.0}
+[2026-11-25 04:35:50 +  120.0s]   sim  65: Gain=71.2dB GBW=2.522MHz PM=-180.0 P=62.0uW FoM=406.9 NCV=4.675  {"VAL_A1": 137.8, "VAL_A2": 27.09, "VAL_A3": 11.14, "VAL_A4": 270.7, "VAL_C1": 2.565e-13, "VAL_C2": 4.154e-13, "VAL_G1": 0.000253, "VAL_G2": 3.871e-06, "VAL_G3": 1.002e-06, "VAL_G4": 1.649e-06, "VAL_R2": 232500.0}
+[2026-11-25 04:35:50 +  120.0s]   sim  66: Gain=77.0dB GBW=0.926MHz PM=-180.0 P=2.7uW FoM=3465.6 NCV=4.367  {"VAL_A1": 47.02, "VAL_A2": 26.37, "VAL_A3": 83.27, "VAL_A4": 270.7, "VAL_C1": 1.296e-13, "VAL_C2": 1.847e-13, "VAL_G1": 1.495e-06, "VAL_G2": 4.646e-06, "VAL_G3": 6.059e-06, "VAL_G4": 3.927e-06, "VAL_R2": 135100.0}
+[2026-11-25 04:35:50 +  120.0s]   sim  67: Gain=90.9dB GBW=7.847MHz PM=-180.0 P=62.4uW FoM=1257.4 NCV=4.521  {"VAL_A1": 53.56, "VAL_A2": 31.27, "VAL_A3": 70.48, "VAL_A4": 152.8, "VAL_C1": 1.757e-13, "VAL_C2": 1e-13, "VAL_G1": 0.0002416, "VAL_G2": 2.715e-06, "VAL_G3": 3.018e-05, "VAL_G4": 1.161e-06, "VAL_R2": 5189.0}
+[2026-11-25 04:35:50 +  120.0s]   sim  68: Gain=76.6dB GBW=3.986MHz PM=-180.0 P=22.1uW FoM=1800.0 NCV=4.372  {"VAL_A1": 132.2, "VAL_A2": 30.48, "VAL_A3": 16.31, "VAL_A4": 161.2, "VAL_C1": 1.023e-13, "VAL_C2": 1.38e-13, "VAL_G1": 6.569e-05, "VAL_G2": 1.359e-05, "VAL_G3": 1.245e-06, "VAL_G4": 2.473e-05, "VAL_R2": 339200.0}
+[2026-11-25 04:35:50 +  120.0s]   sim  69: Gain=83.6dB GBW=3.550MHz PM=-180.0 P=18.7uW FoM=1900.6 NCV=4.290  {"VAL_A1": 116.8, "VAL_A2": 24.87, "VAL_A3": 46.1, "VAL_A4": 160.6, "VAL_C1": 2.768e-13, "VAL_C2": 4.743e-13, "VAL_G1": 3.629e-05, "VAL_G2": 3.731e-05, "VAL_G3": 5.814e-06, "VAL_G4": 2.662e-06, "VAL_R2": 22600.0}
+[2026-11-25 04:35:50 +  120.0s]   sim  70: Gain=81.7dB GBW=8.085MHz PM=-180.0 P=27.0uW FoM=2998.0 NCV=4.312  {"VAL_A1": 83.98, "VAL_A2": 18.83, "VAL_A3": 14.55, "VAL_A4": 78.9, "VAL_C1": 1.574e-13, "VAL_C2": 1.746e-13, "VAL_G1": 2.189e-05, "VAL_G2": 7.952e-05, "VAL_G3": 1.674e-05, "VAL_G4": 5.157e-06, "VAL_R2": 1446.0}
+[2026-11-25 04:35:50 +  120.0s]   generation 6 done (0.14s Spectre for 10 candidates)
+[2026-11-25 04:35:50 +  120.1s]   sim  71: Gain=98.6dB GBW=1.671MHz PM=-180.0 P=6.0uW FoM=2775.3 NCV=4.273  {"VAL_A1": 82.47, "VAL_A2": 64.47, "VAL_A3": 50.2, "VAL_A4": 190.7, "VAL_C1": 2.717e-13, "VAL_C2": 1.009e-13, "VAL_G1": 7.366e-06, "VAL_G2": 1.55e-06, "VAL_G3": 2.429e-05, "VAL_G4": 8.048e-06, "VAL_R2": 16700.0}
+[2026-11-25 04:35:50 +  120.1s]   sim  72: Gain=89.7dB GBW=5.342MHz PM=-180.0 P=11.1uW FoM=4801.7 NCV=4.273  {"VAL_A1": 200.5, "VAL_A2": 14.56, "VAL_A3": 13.75, "VAL_A4": 107.4, "VAL_C1": 1.316e-13, "VAL_C2": 1.125e-13, "VAL_G1": 7.149e-06, "VAL_G2": 1.678e-05, "VAL_G3": 4.328e-05, "VAL_G4": 1.569e-06, "VAL_R2": 83700.0}
+[2026-11-25 04:35:50 +  120.1s]   sim  73: Gain=102.3dB GBW=3.688MHz PM=40.5 P=33.4uW FoM=1105.1 NCV=0.263  {"VAL_A1": 132.6, "VAL_A2": 67.9, "VAL_A3": 48.88, "VAL_A4": 263.2, "VAL_C1": 1.016e-13, "VAL_C2": 1.001e-13, "VAL_G1": 1.769e-06, "VAL_G2": 0.0001206, "VAL_G3": 2.132e-05, "VAL_G4": 1.207e-05, "VAL_R2": 258100.0}
+[2026-11-25 04:35:50 +  120.1s]   sim  74: Gain=89.5dB GBW=2.153MHz PM=-180.0 P=5.8uW FoM=3739.8 NCV=4.273  {"VAL_A1": 105.0, "VAL_A2": 38.75, "VAL_A3": 91.69, "VAL_A4": 160.0, "VAL_C1": 1.997e-13, "VAL_C2": 1.909e-13, "VAL_G1": 8.079e-06, "VAL_G2": 1.134e-05, "VAL_G3": 8.036e-06, "VAL_G4": 1.119e-06, "VAL_R2": 5358.0}
+[2026-11-25 04:35:50 +  120.1s]   sim  75: Gain=77.5dB GBW=2.581MHz PM=-180.0 P=8.5uW FoM=3020.2 NCV=4.361  {"VAL_A1": 60.69, "VAL_A2": 29.44, "VAL_A3": 67.48, "VAL_A4": 126.8, "VAL_C1": 1.336e-13, "VAL_C2": 1.056e-13, "VAL_G1": 2.472e-05, "VAL_G2": 4.573e-06, "VAL_G3": 4.466e-06, "VAL_G4": 8.175e-06, "VAL_R2": 245700.0}
+[2026-11-25 04:35:50 +  120.1s]   sim  76: Gain=77.4dB GBW=1.153MHz PM=-180.0 P=4.2uW FoM=2737.9 NCV=4.363  {"VAL_A1": 246.7, "VAL_A2": 13.55, "VAL_A3": 15.62, "VAL_A4": 145.7, "VAL_C1": 1.243e-13, "VAL_C2": 1.915e-13, "VAL_G1": 2.496e-06, "VAL_G2": 1.32e-05, "VAL_G3": 2.487e-06, "VAL_G4": 1.209e-06, "VAL_R2": 22920.0}
+[2026-11-25 04:35:50 +  120.1s]   sim  77: Gain=72.9dB GBW=0.805MHz PM=-180.0 P=3.7uW FoM=2159.1 NCV=4.415  {"VAL_A1": 127.8, "VAL_A2": 25.15, "VAL_A3": 13.88, "VAL_A4": 297.2, "VAL_C1": 2.305e-13, "VAL_C2": 1.791e-13, "VAL_G1": 9.751e-06, "VAL_G2": 3.292e-06, "VAL_G3": 1.385e-06, "VAL_G4": 3.598e-06, "VAL_R2": 13260.0}
+[2026-11-25 04:35:50 +  120.1s]   sim  78: Gain=80.2dB GBW=2.032MHz PM=-180.0 P=6.1uW FoM=3353.7 NCV=4.330  {"VAL_A1": 125.2, "VAL_A2": 13.89, "VAL_A3": 25.76, "VAL_A4": 84.24, "VAL_C1": 1.117e-13, "VAL_C2": 1.064e-13, "VAL_G1": 7.689e-06, "VAL_G2": 1.438e-06, "VAL_G3": 7.498e-06, "VAL_G4": 2.473e-05, "VAL_R2": 362200.0}
+[2026-11-25 04:35:50 +  120.1s]   sim  79: Gain=99.0dB GBW=4.985MHz PM=-180.0 P=11.1uW FoM=4490.3 NCV=4.273  {"VAL_A1": 279.0, "VAL_A2": 22.91, "VAL_A3": 24.19, "VAL_A4": 217.6, "VAL_C1": 1.183e-13, "VAL_C2": 1.549e-13, "VAL_G1": 7.192e-06, "VAL_G2": 2.214e-05, "VAL_G3": 3.281e-05, "VAL_G4": 1.03e-06, "VAL_R2": 19450.0}
+[2026-11-25 04:35:50 +  120.1s]   sim  80: Gain=109.5dB GBW=1.456MHz PM=-180.0 P=6.7uW FoM=2178.7 NCV=4.273  {"VAL_A1": 93.41, "VAL_A2": 131.6, "VAL_A3": 57.37, "VAL_A4": 212.7, "VAL_C1": 2.444e-13, "VAL_C2": 2.596e-13, "VAL_G1": 3.556e-06, "VAL_G2": 2.662e-06, "VAL_G3": 4.224e-05, "VAL_G4": 1e-06, "VAL_R2": 121300.0}
+[2026-11-25 04:35:50 +  120.1s]   generation 7 done (0.13s Spectre for 10 candidates)
+[2026-11-25 04:35:51 +  120.4s]   sim  81: Gain=92.6dB GBW=0.470MHz PM=85.2 P=40.7uW FoM=115.5 NCV=0.328  {"VAL_A1": 253.9, "VAL_A2": 11.95, "VAL_A3": 24.0, "VAL_A4": 115.1, "VAL_C1": 3.463e-13, "VAL_C2": 2.156e-13, "VAL_G1": 1.028e-06, "VAL_G2": 0.000151, "VAL_G3": 3.413e-05, "VAL_G4": 1.197e-06, "VAL_R2": 3931.0}
+[2026-11-25 04:35:51 +  120.4s]   sim  82: Gain=101.6dB GBW=5.137MHz PM=-180.0 P=11.9uW FoM=4314.0 NCV=4.273  {"VAL_A1": 172.3, "VAL_A2": 35.73, "VAL_A3": 33.15, "VAL_A4": 107.2, "VAL_C1": 1.064e-13, "VAL_C2": 1.465e-13, "VAL_G1": 3.984e-06, "VAL_G2": 2.016e-05, "VAL_G3": 4.843e-05, "VAL_G4": 2.502e-06, "VAL_R2": 79620.0}
+[2026-11-25 04:35:51 +  120.4s]   sim  83: Gain=90.1dB GBW=4.545MHz PM=-180.0 P=32.8uW FoM=1384.4 NCV=4.273  {"VAL_A1": 104.4, "VAL_A2": 10.24, "VAL_A3": 34.23, "VAL_A4": 297.4, "VAL_C1": 1.611e-13, "VAL_C2": 1.5e-13, "VAL_G1": 7.832e-06, "VAL_G2": 3.831e-06, "VAL_G3": 0.0002483, "VAL_G4": 1.893e-06, "VAL_R2": 43930.0}
+[2026-11-25 04:35:51 +  120.4s]   sim  84: Gain=101.0dB GBW=4.789MHz PM=35.3 P=17.0uW FoM=2817.3 NCV=0.359  {"VAL_A1": 261.9, "VAL_A2": 14.04, "VAL_A3": 55.11, "VAL_A4": 171.7, "VAL_C1": 1.002e-13, "VAL_C2": 1.142e-13, "VAL_G1": 2.089e-06, "VAL_G2": 3.4e-05, "VAL_G3": 6.812e-05, "VAL_G4": 1.374e-06, "VAL_R2": 61620.0}
+[2026-11-25 04:35:51 +  120.4s]   sim  85: Gain=93.4dB GBW=2.288MHz PM=-180.0 P=7.2uW FoM=3185.1 NCV=4.273  {"VAL_A1": 159.0, "VAL_A2": 25.79, "VAL_A3": 76.42, "VAL_A4": 65.51, "VAL_C1": 1.002e-13, "VAL_C2": 1.11e-13, "VAL_G1": 1.087e-06, "VAL_G2": 1.351e-05, "VAL_G3": 1.575e-05, "VAL_G4": 1.491e-05, "VAL_R2": 93050.0}
+[2026-11-25 04:35:51 +  120.4s]   sim  86: Gain=81.2dB GBW=0.672MHz PM=-180.0 P=2.4uW FoM=2852.2 NCV=4.358  {"VAL_A1": 206.6, "VAL_A2": 14.24, "VAL_A3": 14.81, "VAL_A4": 26.18, "VAL_C1": 1.045e-13, "VAL_C2": 3.044e-13, "VAL_G1": 2.326e-06, "VAL_G2": 1.171e-06, "VAL_G3": 6.04e-06, "VAL_G4": 6.59e-06, "VAL_R2": 476.8}
+[2026-11-25 04:35:51 +  120.4s]   sim  87: Gain=103.5dB GBW=1.067MHz PM=-180.0 P=3.8uW FoM=2844.8 NCV=4.273  {"VAL_A1": 299.1, "VAL_A2": 34.93, "VAL_A3": 40.46, "VAL_A4": 262.5, "VAL_C1": 1.003e-13, "VAL_C2": 1.376e-13, "VAL_G1": 1.81e-06, "VAL_G2": 1.098e-06, "VAL_G3": 2.244e-05, "VAL_G4": 3.002e-06, "VAL_R2": 139600.0}
+[2026-11-25 04:35:51 +  120.4s]   sim  88: Gain=75.3dB GBW=0.527MHz PM=13.2 P=3.9uW FoM=1365.9 NCV=1.122  {"VAL_A1": 86.01, "VAL_A2": 23.89, "VAL_A3": 13.4, "VAL_A4": 247.4, "VAL_C1": 1.064e-13, "VAL_C2": 1.515e-13, "VAL_G1": 1.023e-06, "VAL_G2": 1.227e-06, "VAL_G3": 2.62e-06, "VAL_G4": 2.5e-05, "VAL_R2": 361800.0}
+[2026-11-25 04:35:51 +  120.4s]   sim  89: Gain=90.1dB GBW=2.505MHz PM=-180.0 P=6.6uW FoM=3782.7 NCV=4.273  {"VAL_A1": 108.9, "VAL_A2": 31.2, "VAL_A3": 12.64, "VAL_A4": 72.75, "VAL_C1": 1.027e-13, "VAL_C2": 1.021e-13, "VAL_G1": 2.523e-06, "VAL_G2": 3.124e-06, "VAL_G3": 3.931e-05, "VAL_G4": 4.578e-06, "VAL_R2": 26200.0}
+[2026-11-25 04:35:51 +  120.4s]   sim  90: Gain=89.6dB GBW=1.128MHz PM=-180.0 P=4.1uW FoM=2783.3 NCV=4.273  {"VAL_A1": 104.1, "VAL_A2": 23.38, "VAL_A3": 27.9, "VAL_A4": 251.7, "VAL_C1": 1.142e-13, "VAL_C2": 1.462e-13, "VAL_G1": 1e-06, "VAL_G2": 2.275e-06, "VAL_G3": 2.232e-05, "VAL_G4": 4.901e-06, "VAL_R2": 20750.0}
+[2026-11-25 04:35:51 +  120.4s]   generation 8 done (0.32s Spectre for 10 candidates)
+[2026-11-25 04:35:51 +  120.6s]   sim  91: Gain=94.3dB GBW=3.775MHz PM=-180.0 P=12.0uW FoM=3137.8 NCV=4.273  {"VAL_A1": 203.0, "VAL_A2": 34.16, "VAL_A3": 18.46, "VAL_A4": 88.83, "VAL_C1": 1.384e-13, "VAL_C2": 2.123e-13, "VAL_G1": 6.239e-06, "VAL_G2": 3.694e-05, "VAL_G3": 1.278e-05, "VAL_G4": 1.13e-06, "VAL_R2": 10860.0}
+[2026-11-25 04:35:51 +  120.6s]   sim  92: Gain=89.3dB GBW=1.301MHz PM=-180.0 P=4.4uW FoM=2984.7 NCV=4.273  {"VAL_A1": 246.8, "VAL_A2": 24.87, "VAL_A3": 68.8, "VAL_A4": 203.7, "VAL_C1": 1.116e-13, "VAL_C2": 1.118e-13, "VAL_G1": 1.03e-05, "VAL_G2": 1.021e-06, "VAL_G3": 4.954e-06, "VAL_G4": 8.73e-06, "VAL_R2": 221600.0}
+[2026-11-25 04:35:51 +  120.6s]   sim  93: Gain=91.2dB GBW=1.170MHz PM=-180.0 P=3.4uW FoM=3404.6 NCV=4.273  {"VAL_A1": 94.58, "VAL_A2": 21.82, "VAL_A3": 123.7, "VAL_A4": 58.58, "VAL_C1": 1e-13, "VAL_C2": 1.41e-13, "VAL_G1": 1.355e-06, "VAL_G2": 1.768e-06, "VAL_G3": 2.1e-05, "VAL_G4": 1.399e-06, "VAL_R2": 435100.0}
+[2026-11-25 04:35:51 +  120.6s]   sim  94: Gain=101.7dB GBW=1.293MHz PM=6.3 P=10.5uW FoM=1226.7 NCV=0.886  {"VAL_A1": 297.5, "VAL_A2": 17.58, "VAL_A3": 100.4, "VAL_A4": 126.0, "VAL_C1": 1.354e-13, "VAL_C2": 1.381e-13, "VAL_G1": 1.283e-06, "VAL_G2": 2.922e-06, "VAL_G3": 3.745e-05, "VAL_G4": 4.2e-05, "VAL_R2": 23590.0}
+[2026-11-25 04:35:51 +  120.6s]   sim  95: Gain=109.1dB GBW=2.853MHz PM=68.2 P=155.8uW FoM=183.1 NCV=2.117  {"VAL_A1": 293.5, "VAL_A2": 21.43, "VAL_A3": 46.8, "VAL_A4": 93.03, "VAL_C1": 1.278e-13, "VAL_C2": 1.132e-13, "VAL_G1": 2.174e-06, "VAL_G2": 6.995e-06, "VAL_G3": 0.001278, "VAL_G4": 1.959e-06, "VAL_R2": 28040.0}
+[2026-11-25 04:35:51 +  120.6s]   sim  96: Gain=82.6dB GBW=1.271MHz PM=-180.0 P=3.6uW FoM=3579.5 NCV=4.301  {"VAL_A1": 102.0, "VAL_A2": 22.01, "VAL_A3": 50.93, "VAL_A4": 231.0, "VAL_C1": 2.008e-13, "VAL_C2": 1.048e-13, "VAL_G1": 1.525e-06, "VAL_G2": 7.817e-06, "VAL_G3": 6.758e-06, "VAL_G4": 4.159e-06, "VAL_R2": 165200.0}
+[2026-11-25 04:35:51 +  120.6s]   sim  97: Gain=98.6dB GBW=3.607MHz PM=-180.0 P=9.2uW FoM=3927.1 NCV=4.273  {"VAL_A1": 211.9, "VAL_A2": 36.44, "VAL_A3": 66.92, "VAL_A4": 79.78, "VAL_C1": 1.01e-13, "VAL_C2": 1.957e-13, "VAL_G1": 5.969e-06, "VAL_G2": 2.516e-05, "VAL_G3": 1.328e-05, "VAL_G4": 1.019e-06, "VAL_R2": 1181.0}
+[2026-11-25 04:35:51 +  120.6s]   sim  98: Gain=84.4dB GBW=6.922MHz PM=-180.0 P=19.5uW FoM=3557.0 NCV=4.280  {"VAL_A1": 170.5, "VAL_A2": 17.14, "VAL_A3": 21.96, "VAL_A4": 216.4, "VAL_C1": 1.039e-13, "VAL_C2": 1.227e-13, "VAL_G1": 4.81e-05, "VAL_G2": 2.668e-05, "VAL_G3": 7.431e-06, "VAL_G4": 5.176e-06, "VAL_R2": 973400.0}
+[2026-11-25 04:35:51 +  120.6s]   sim  99: Gain=113.6dB GBW=21.632MHz PM=-180.0 P=66.4uW FoM=3259.1 NCV=4.600  {"VAL_A1": 127.6, "VAL_A2": 72.73, "VAL_A3": 65.39, "VAL_A4": 89.45, "VAL_C1": 1.02e-13, "VAL_C2": 1.515e-13, "VAL_G1": 1.538e-05, "VAL_G2": 0.0001277, "VAL_G3": 0.0002619, "VAL_G4": 5.144e-06, "VAL_R2": 64320.0}
+[2026-11-25 04:35:51 +  120.6s]   sim 100: Gain=103.6dB GBW=7.988MHz PM=-180.0 P=67.8uW FoM=1177.7 NCV=4.629  {"VAL_A1": 107.3, "VAL_A2": 21.7, "VAL_A3": 75.63, "VAL_A4": 122.2, "VAL_C1": 1.002e-13, "VAL_C2": 1.904e-13, "VAL_G1": 1.496e-05, "VAL_G2": 7.412e-06, "VAL_G3": 0.0005103, "VAL_G4": 1.017e-05, "VAL_R2": 16840.0}
+[2026-11-25 04:35:51 +  120.6s]   generation 9 done (0.13s Spectre for 10 candidates)
+[2026-11-25 04:35:51 +  120.6s] Optimized design 2:
+{
+  "params": {
+    "VAL_A1": 60.309967947503466,
+    "VAL_A2": 12.527854939539662,
+    "VAL_A3": 77.96498788462553,
+    "VAL_A4": 93.5950560180639,
+    "VAL_C1": 1.9440678113020688e-13,
+    "VAL_C2": 1.8975126327808688e-13,
+    "VAL_G1": 1.4163064285251294e-06,
+    "VAL_G2": 2.2232120454914618e-05,
+    "VAL_G3": 4.9707083744551296e-05,
+    "VAL_G4": 1.860675688293759e-06,
+    "VAL_R2": 15501.277634207974
+  },
+  "metrics": {
+    "gain_dB": 87.13085402369808,
+    "gbw_MHz": 1.308061262388095,
+    "pm_deg": 75.79131833032932,
+    "n_unity_crossings": 1,
+    "cl_stable": true,
+    "power_uW": 11.863753583966947,
+    "noise_nV": 176.61924230076352,
+    "fom": 1102.5694803336528,
+    "ncv": 0.0
+  }
+}
+[2026-11-25 04:35:51 +  120.6s] === Design decision ===
+[2026-11-25 04:35:55 +  124.9s] Decider Agent LLM call 1 (4.3s)
+[2026-11-25 04:35:55 +  124.9s] Decider Agent raw response:
+{"design_quality": "Design 2 (NMCF + RC(v2,vout)) satisfies all constraints: Gain 87.13 dB > 85 dB, GBW 1.3081 MHz > 0.7 MHz, PM 75.79 deg > 55 deg, Power 11.86 uW < 50 uW. NCV = 0.0. FoM = 1.3081*10/0.0118638 = 1102.57.", "design_comparison": "All three designs have NCV = 0.0. FoM comparison: design 0 = 865.76, design 1 = 309.41, design 2 = 1102.57. Design 2 has the highest FoM among the designs tied at the lowest NCV, so it is the current best.", "current_best_design_id": 2, "backtracking": "No"}
+[2026-11-25 04:35:55 +  124.9s] Decider: current best design = 2 (NMCF + RC(v2,vout)), backtracking = False
+[2026-11-25 04:35:55 +  124.9s] === Topology modification 3/3 ===
+[2026-11-25 04:36:04 +  133.5s] Modifier Agent LLM call 1 (8.6s)
+[2026-11-25 04:36:04 +  133.5s] Modifier Agent raw response:
+{"metric_comparison": "All constraints are met. Gain is 87.13 dB against a requirement above 85 dB, a margin of about 2.1 dB. GBW is 1.308 MHz against a requirement above 0.7 MHz. PM is 75.79 degrees against a requirement above 55 degrees, a large margin. Power is 11.86 uW against a limit below 50 uW. The objective is now to maximize FoM, currently 1102.57 (1.3081 MHz x 10 pF / 0.0118638 mW).", "metrics_to_improve": ["FoM", "GBW"], "selected_path": "RC(v2,0)", "reasons": "Because every constraint is met, the target is FoM = GBW*CL/Power, with CL fixed. FoM therefore rises only by increasing GBW or reducing power. RC(v2,0) is a series RC from v2 to ground that acts as impedance adapting. It pushes the non-dominant poles to higher frequency, which improves PM and allows a higher GBW at no Gain or Power cost, so it directly raises FoM. The large PM margin (about 75.8 degrees) can then be traded for more GBW in sizing. It also does not share nodes with an existing path, so nothing is removed. The other candidates are worse choices. C(v2,vout) would replace the GBW-enhancing RC(v2,vout) and lower GBW with the 10 pF load. GM(vin->v2,-) and GM(vin->vout,+) add input-pair power (2x current), which hurts FoM, and GM(vin->vout,+) can also reduce PM. DFC(v2) adds power and mainly helps when removing an inner Miller capacitor, which this structure does not have. The small Gain margin (2.1 dB) is unaffected by RC(v2,0).", "design_structure": "Main stages: S1 vin->v1 (-), S2 v1->v2 (+), S3 v2->vout (-). Compensation paths: C(v1,vout), GM(v1->vout,-), RC(v2,vout), RC(v2,0)"}
+[2026-11-25 04:36:04 +  133.5s] Modifier selected RC(v2,0) for ['FoM', 'GBW']; new structure ['C(v1,vout)', 'GM(v1->vout,-)', 'RC(v2,vout)', 'RC(v2,0)']
+[2026-11-25 04:36:04 +  133.5s] === Circuit analysis (NMCF + RC(v2,vout) + RC(v2,0)) ===
+[2026-11-25 04:36:17 +  146.8s] Analyzer Agent LLM call 1 (13.3s)
+[2026-11-25 04:36:17 +  146.8s] Analyzer Agent raw response:
+{"netlist": ["G1 (v1 0 vin 0) vccs gm=VAL_G1", "RO1 (v1 0) resistor r=VAL_A1/VAL_G1", "CO1 (v1 0) capacitor c=COUT(VAL_G1,VAL_A1)", "G2 (0 v2 v1 0) vccs gm=VAL_G2", "RO2 (v2 0) resistor r=VAL_A2/VAL_G2", "CO2 (v2 0) capacitor c=COUT(VAL_G2,VAL_A2)", "CI2 (v1 0) capacitor c=CIN(VAL_G2,VAL_A2)", "G3 (vout 0 v2 0) vccs gm=VAL_G3", "RO3 (vout 0) resistor r=VAL_A3/VAL_G3", "CO3 (vout 0) capacitor c=COUT(VAL_G3,VAL_A3)", "CI3 (v2 0) capacitor c=CIN(VAL_G3,VAL_A3)", "C1 (v1 vout) capacitor c=VAL_C1", "G4 (vout 0 v1 0) vccs gm=VAL_G4", "RO4 (vout 0) resistor r=VAL_A4/VAL_G4", "CO4 (vout 0) capacitor c=COUT(VAL_G4,VAL_A4)", "CI4 (v1 0) capacitor c=CIN(VAL_G4,VAL_A4)", "RC2_R (v2 x2) resistor r=VAL_R2", "RC2_C (x2 vout) capacitor c=VAL_C2", "RC3_R (v2 x3) resistor r=VAL_R3", "RC3_C (x3 0) capacitor c=VAL_C3"], "design_parameters": ["VAL_G1", "VAL_A1", "VAL_G2", "VAL_A2", "VAL_G3", "VAL_A3", "VAL_G4", "VAL_A4", "VAL_C1", "VAL_C2", "VAL_C3", "VAL_R2", "VAL_R3"], "parameter_bounds": {"VAL_G1": [1e-06, 0.01], "VAL_A1": [10, 300], "VAL_G2": [1e-06, 0.01], "VAL_A2": [10, 300], "VAL_G3": [1e-06, 0.01], "VAL_A3": [10, 300], "VAL_G4": [1e-06, 0.01], "VAL_A4": [10, 300], "VAL_C1": [1e-13, 5e-12], "VAL_C2": [1e-13, 5e-12], "VAL_C3": [1e-13, 5e-12], "VAL_R2": [100, 1000000.0], "VAL_R3": [100, 1000000.0]}}
+[2026-11-25 04:36:17 +  147.0s] Netlist:
+G1 (v1 0 vin 0) vccs gm=VAL_G1
+RO1 (v1 0) resistor r=VAL_A1/VAL_G1
+CO1 (v1 0) capacitor c=COUT(VAL_G1,VAL_A1)
+G2 (0 v2 v1 0) vccs gm=VAL_G2
+RO2 (v2 0) resistor r=VAL_A2/VAL_G2
+CO2 (v2 0) capacitor c=COUT(VAL_G2,VAL_A2)
+CI2 (v1 0) capacitor c=CIN(VAL_G2,VAL_A2)
+G3 (vout 0 v2 0) vccs gm=VAL_G3
+RO3 (vout 0) resistor r=VAL_A3/VAL_G3
+CO3 (vout 0) capacitor c=COUT(VAL_G3,VAL_A3)
+CI3 (v2 0) capacitor c=CIN(VAL_G3,VAL_A3)
+C1 (v1 vout) capacitor c=VAL_C1
+G4 (vout 0 v1 0) vccs gm=VAL_G4
+RO4 (vout 0) resistor r=VAL_A4/VAL_G4
+CO4 (vout 0) capacitor c=COUT(VAL_G4,VAL_A4)
+CI4 (v1 0) capacitor c=CIN(VAL_G4,VAL_A4)
+RC2_R (v2 x2) resistor r=VAL_R2
+RC2_C (x2 vout) capacitor c=VAL_C2
+RC3_R (v2 x3) resistor r=VAL_R3
+RC3_C (x3 0) capacitor c=VAL_C3
+[2026-11-25 04:36:17 +  147.0s] Parameter bounds:
+{
+  "VAL_A1": [
+    10.0,
+    300.0
+  ],
+  "VAL_A2": [
+    10.0,
+    300.0
+  ],
+  "VAL_A3": [
+    10.0,
+    300.0
+  ],
+  "VAL_A4": [
+    10.0,
+    300.0
+  ],
+  "VAL_C1": [
+    1e-13,
+    5e-12
+  ],
+  "VAL_C2": [
+    1e-13,
+    5e-12
+  ],
+  "VAL_C3": [
+    1e-13,
+    5e-12
+  ],
+  "VAL_G1": [
+    1e-06,
+    0.01
+  ],
+  "VAL_G2": [
+    1e-06,
+    0.01
+  ],
+  "VAL_G3": [
+    1e-06,
+    0.01
+  ],
+  "VAL_G4": [
+    1e-06,
+    0.01
+  ],
+  "VAL_R2": [
+    100.0,
+    1000000.0
+  ],
+  "VAL_R3": [
+    100.0,
+    1000000.0
+  ]
+}
+[2026-11-25 04:36:17 +  147.0s] === Parameter tuning (NMCF + RC(v2,vout) + RC(v2,0)) ===
+[2026-11-25 04:36:31 +  160.7s] Sizer Agent LLM call 1 (13.8s)
+[2026-11-25 04:36:31 +  160.7s] Sizer Agent raw response:
+{"initial_values": {"VAL_A1": 60.0, "VAL_A2": 12.5, "VAL_A3": 78.0, "VAL_A4": 93.0, "VAL_C1": 1.95e-13, "VAL_C2": 1.9e-13, "VAL_C3": 3e-13, "VAL_G1": 1.42e-06, "VAL_G2": 2.2e-05, "VAL_G3": 4.6e-05, "VAL_G4": 1.86e-06, "VAL_R2": 15500.0, "VAL_R3": 30000.0}, "sigma0": 0.2, "reasoning": "This start point is a warm start from the previous NMCF + RC(v2,vout) design, which already met every spec with margin (87.1 dB, 1.31 MHz GBW, 75.8 deg PM, 11.9 uW, FoM about 1103). I assume C1 is the Miller capacitor C(v1,vout), C2/R2 is the RC(v2,vout) branch, C3/R3 is the new RC(v2,0) branch, G1-G3 are the main stages and G4 is the feedforward GM(v1->vout).\n\n1. **Carried-over parameters:** I kept the proven sizing almost unchanged. G1 = 1.42 uS with C1 = 0.195 pF gives GBW ≈ gm1/(2*pi*C1) ≈ 1.16 MHz. The gains A1..A4 give total DC gain margin above 85 dB.\n\n2. **New RC(v2,0) branch:** I started it at a modest 0.3 pF in series with 30 kOhm. Its zero sits at about 1/(2*pi*R3*C3) ≈ 18 MHz, well above GBW. This adds damping/shunt at v2, which can stabilise the non-dominant complex poles and lets the output stage gm shrink.\n\n3. **Power trim:** I reduced G3 slightly (49.7 to 46 uS) to start probing lower power, since G3 dominates the power budget. Estimated power is about 1.8*(2*1.42 + 2*22 + 46 + 1.86)/15 uS ≈ 11.4 uW.\n\n4. **Step size:** sigma0 = 0.2 is moderate. It is large enough to explore the new C3/R3 dimensions and trade gm against capacitance for higher FoM, while staying near a known feasible region."}
+[2026-11-25 04:36:31 +  160.7s] Sizer configuration:
+{
+  "initial_values": {
+    "VAL_A1": 60.0,
+    "VAL_A2": 12.5,
+    "VAL_A3": 78.0,
+    "VAL_A4": 93.0,
+    "VAL_C1": 1.95e-13,
+    "VAL_C2": 1.9e-13,
+    "VAL_C3": 3e-13,
+    "VAL_G1": 1.42e-06,
+    "VAL_G2": 2.2e-05,
+    "VAL_G3": 4.6e-05,
+    "VAL_G4": 1.86e-06,
+    "VAL_R2": 15500.0,
+    "VAL_R3": 30000.0
+  },
+  "sigma0": 0.2,
+  "reasoning": "This start point is a warm start from the previous NMCF + RC(v2,vout) design, which already met every spec with margin (87.1 dB, 1.31 MHz GBW, 75.8 deg PM, 11.9 uW, FoM about 1103). I assume C1 is the Miller capacitor C(v1,vout), C2/R2 is the RC(v2,vout) branch, C3/R3 is the new RC(v2,0) branch, G1-G3 are the main stages and G4 is the feedforward GM(v1->vout).\n\n1. **Carried-over parameters:** I kept the proven sizing almost unchanged. G1 = 1.42 uS with C1 = 0.195 pF gives GBW \u2248 gm1/(2*pi*C1) \u2248 1.16 MHz. The gains A1..A4 give total DC gain margin above 85 dB.\n\n2. **New RC(v2,0) branch:** I started it at a modest 0.3 pF in series with 30 kOhm. Its zero sits at about 1/(2*pi*R3*C3) \u2248 18 MHz, well above GBW. This adds damping/shunt at v2, which can stabilise the non-dominant complex poles and lets the output stage gm shrink.\n\n3. **Power trim:** I reduced G3 slightly (49.7 to 46 uS) to start probing lower power, since G3 dominates the power budget. Estimated power is about 1.8*(2*1.42 + 2*22 + 46 + 1.86)/15 uS \u2248 11.4 uW.\n\n4. **Step size:** sigma0 = 0.2 is moderate. It is large enough to explore the new C3/R3 dimensions and trade gm against capacitance for higher FoM, while staying near a known feasible region."
+}
+[2026-11-25 04:36:31 +  161.0s]   sim   1: Gain=92.6dB GBW=0.523MHz PM=83.8 P=39.7uW FoM=131.8 NCV=0.252  {"VAL_A1": 53.74, "VAL_A2": 19.63, "VAL_A3": 46.9, "VAL_A4": 87.4, "VAL_C1": 6.588e-13, "VAL_C2": 3.842e-13, "VAL_C3": 5.106e-13, "VAL_G1": 2.133e-06, "VAL_G2": 1.405e-05, "VAL_G3": 0.0002968, "VAL_G4": 1.621e-06, "VAL_R2": 13550.0, "VAL_R3": 169900.0}
+[2026-11-25 04:36:31 +  161.0s]   sim   2: Gain=85.0dB GBW=2.082MHz PM=-180.0 P=76.5uW FoM=272.2 NCV=4.803  {"VAL_A1": 229.9, "VAL_A2": 13.93, "VAL_A3": 29.29, "VAL_A4": 34.97, "VAL_C1": 1.999e-13, "VAL_C2": 2.567e-12, "VAL_C3": 1.883e-12, "VAL_G1": 3.187e-06, "VAL_G2": 0.0003074, "VAL_G3": 7.739e-06, "VAL_G4": 8.532e-06, "VAL_R2": 18640.0, "VAL_R3": 6602.0}
+[2026-11-25 04:36:31 +  161.0s]   sim   3: Gain=94.1dB GBW=2.855MHz PM=-180.0 P=22.3uW FoM=1280.4 NCV=4.273  {"VAL_A1": 83.58, "VAL_A2": 26.38, "VAL_A3": 74.39, "VAL_A4": 108.5, "VAL_C1": 6.936e-13, "VAL_C2": 1.849e-13, "VAL_C3": 1.367e-13, "VAL_G1": 7.249e-05, "VAL_G2": 3.083e-06, "VAL_G3": 3.364e-05, "VAL_G4": 1.01e-06, "VAL_R2": 78530.0, "VAL_R3": 228300.0}
+[2026-11-25 04:36:31 +  161.0s]   sim   4: Gain=95.8dB GBW=2.172MHz PM=-180.0 P=8.2uW FoM=2649.7 NCV=4.273  {"VAL_A1": 294.7, "VAL_A2": 23.42, "VAL_A3": 95.27, "VAL_A4": 97.54, "VAL_C1": 1.066e-13, "VAL_C2": 5.603e-13, "VAL_C3": 2.812e-13, "VAL_G1": 2.003e-05, "VAL_G2": 2.511e-06, "VAL_G3": 1.051e-05, "VAL_G4": 1.271e-05, "VAL_R2": 815500.0, "VAL_R3": 191700.0}
+[2026-11-25 04:36:31 +  161.0s]   sim   5: Gain=79.6dB GBW=2.545MHz PM=-180.0 P=7.9uW FoM=3218.8 NCV=4.336  {"VAL_A1": 48.55, "VAL_A2": 15.29, "VAL_A3": 93.15, "VAL_A4": 24.85, "VAL_C1": 2.289e-13, "VAL_C2": 1.154e-13, "VAL_C3": 3.038e-13, "VAL_G1": 9.993e-06, "VAL_G2": 8.722e-06, "VAL_G3": 1.96e-05, "VAL_G4": 8.85e-06, "VAL_R2": 166100.0, "VAL_R3": 565600.0}
+[2026-11-25 04:36:31 +  161.0s]   sim   6: Gain=117.5dB GBW=1.242MHz PM=-180.0 P=55.1uW FoM=225.4 NCV=4.375  {"VAL_A1": 219.6, "VAL_A2": 22.43, "VAL_A3": 240.5, "VAL_A4": 175.6, "VAL_C1": 2.412e-13, "VAL_C2": 2.406e-13, "VAL_C3": 1.006e-12, "VAL_G1": 1.314e-06, "VAL_G2": 4.673e-06, "VAL_G3": 0.0004386, "VAL_G4": 8.787e-06, "VAL_R2": 104700.0, "VAL_R3": 40560.0}
+[2026-11-25 04:36:31 +  161.0s]   sim   7: Gain=79.1dB GBW=0.673MHz PM=-180.0 P=3.9uW FoM=1734.4 NCV=4.380  {"VAL_A1": 57.31, "VAL_A2": 10.18, "VAL_A3": 164.1, "VAL_A4": 108.0, "VAL_C1": 2.363e-13, "VAL_C2": 1.984e-13, "VAL_C3": 5.08e-13, "VAL_G1": 2.163e-06, "VAL_G2": 2.482e-06, "VAL_G3": 1.744e-05, "VAL_G4": 5.616e-06, "VAL_R2": 128400.0, "VAL_R3": 24290.0}
+[2026-11-25 04:36:31 +  161.0s]   sim   8: Gain=93.8dB GBW=5.050MHz PM=-180.0 P=19.7uW FoM=2557.9 NCV=4.273  {"VAL_A1": 76.97, "VAL_A2": 15.21, "VAL_A3": 71.11, "VAL_A4": 107.5, "VAL_C1": 1.054e-13, "VAL_C2": 2.344e-13, "VAL_C3": 2.148e-13, "VAL_G1": 2.336e-05, "VAL_G2": 6.53e-06, "VAL_G3": 0.0001037, "VAL_G4": 1.036e-06, "VAL_R2": 2855.0, "VAL_R3": 3506.0}
+[2026-11-25 04:36:31 +  161.0s]   sim   9: Gain=104.1dB GBW=0.344MHz PM=80.9 P=24.8uW FoM=138.4 NCV=0.509  {"VAL_A1": 140.3, "VAL_A2": 16.53, "VAL_A3": 107.1, "VAL_A4": 296.9, "VAL_C1": 5.59e-13, "VAL_C2": 1.048e-13, "VAL_C3": 6.179e-13, "VAL_G1": 1.087e-06, "VAL_G2": 2.057e-06, "VAL_G3": 0.0001981, "VAL_G4": 2.429e-06, "VAL_R2": 19190.0, "VAL_R3": 59010.0}
+[2026-11-25 04:36:31 +  161.0s]   sim  10: Gain=81.8dB GBW=2.256MHz PM=-180.0 P=9.8uW FoM=2307.8 NCV=4.311  {"VAL_A1": 26.04, "VAL_A2": 13.34, "VAL_A3": 130.8, "VAL_A4": 70.06, "VAL_C1": 1.796e-13, "VAL_C2": 1.623e-13, "VAL_C3": 4.071e-13, "VAL_G1": 3.482e-06, "VAL_G2": 1.211e-05, "VAL_G3": 4.914e-05, "VAL_G4": 1.14e-06, "VAL_R2": 3296.0, "VAL_R3": 95450.0}
+[2026-11-25 04:36:31 +  161.0s]   generation 0 done (0.19s Spectre for 10 candidates)
+[2026-11-25 04:36:31 +  161.1s]   sim  11: Gain=101.5dB GBW=0.308MHz PM=89.1 P=39.7uW FoM=77.6 NCV=0.560  {"VAL_A1": 126.0, "VAL_A2": 20.29, "VAL_A3": 57.35, "VAL_A4": 276.1, "VAL_C1": 5.496e-13, "VAL_C2": 2.379e-13, "VAL_C3": 5.424e-13, "VAL_G1": 1.063e-06, "VAL_G2": 4.358e-05, "VAL_G3": 0.0002404, "VAL_G4": 1.009e-06, "VAL_R2": 12720.0, "VAL_R3": 612300.0}
+[2026-11-25 04:36:31 +  161.1s]   sim  12: Gain=94.6dB GBW=2.432MHz PM=-180.0 P=17.7uW FoM=1373.5 NCV=4.273  {"VAL_A1": 221.3, "VAL_A2": 10.32, "VAL_A3": 71.56, "VAL_A4": 265.8, "VAL_C1": 3.985e-13, "VAL_C2": 2.153e-13, "VAL_C3": 7.709e-13, "VAL_G1": 4.805e-05, "VAL_G2": 7.387e-06, "VAL_G3": 3.5e-05, "VAL_G4": 1.658e-06, "VAL_R2": 69980.0, "VAL_R3": 29810.0}
+[2026-11-25 04:36:31 +  161.1s]   sim  13: Gain=82.8dB GBW=2.055MHz PM=-180.0 P=15.3uW FoM=1347.0 NCV=4.299  {"VAL_A1": 64.26, "VAL_A2": 10.16, "VAL_A3": 119.4, "VAL_A4": 103.2, "VAL_C1": 1.229e-12, "VAL_C2": 3.04e-13, "VAL_C3": 4.583e-13, "VAL_G1": 8.555e-06, "VAL_G2": 3.944e-05, "VAL_G3": 2.63e-05, "VAL_G4": 4.849e-06, "VAL_R2": 9603.0, "VAL_R3": 3311.0}
+[2026-11-25 04:36:31 +  161.1s]   sim  14: Gain=88.7dB GBW=0.164MHz PM=88.5 P=16.4uW FoM=99.8 NCV=0.766  {"VAL_A1": 69.38, "VAL_A2": 15.81, "VAL_A3": 37.18, "VAL_A4": 154.2, "VAL_C1": 9.917e-13, "VAL_C2": 4.147e-13, "VAL_C3": 4.941e-13, "VAL_G1": 1.019e-06, "VAL_G2": 2.814e-05, "VAL_G3": 7.63e-05, "VAL_G4": 2.175e-06, "VAL_R2": 27580.0, "VAL_R3": 99320.0}
+[2026-11-25 04:36:31 +  161.1s]   sim  15: Gain=99.9dB GBW=4.164MHz PM=-180.0 P=26.2uW FoM=1592.1 NCV=4.273  {"VAL_A1": 279.8, "VAL_A2": 11.87, "VAL_A3": 39.89, "VAL_A4": 252.2, "VAL_C1": 2.425e-13, "VAL_C2": 2.53e-13, "VAL_C3": 9.903e-13, "VAL_G1": 3.375e-05, "VAL_G2": 1.37e-05, "VAL_G3": 0.00012, "VAL_G4": 3.102e-06, "VAL_R2": 35040.0, "VAL_R3": 40960.0}
+[2026-11-25 04:36:31 +  161.1s]   sim  16: Gain=106.3dB GBW=0.566MHz PM=87.2 P=54.9uW FoM=103.1 NCV=0.290  {"VAL_A1": 177.6, "VAL_A2": 16.62, "VAL_A3": 83.98, "VAL_A4": 66.99, "VAL_C1": 2.941e-13, "VAL_C2": 1.013e-13, "VAL_C3": 5.285e-13, "VAL_G1": 1.019e-06, "VAL_G2": 9.627e-06, "VAL_G3": 0.0004355, "VAL_G4": 1.013e-06, "VAL_R2": 33660.0, "VAL_R3": 4732.0}
+[2026-11-25 04:36:31 +  161.1s]   sim  17: Gain=94.5dB GBW=0.288MHz PM=84.7 P=9.2uW FoM=311.7 NCV=0.588  {"VAL_A1": 123.8, "VAL_A2": 20.81, "VAL_A3": 36.23, "VAL_A4": 178.3, "VAL_C1": 5.703e-13, "VAL_C2": 5.989e-13, "VAL_C3": 5.772e-13, "VAL_G1": 1.031e-06, "VAL_G2": 1.294e-05, "VAL_G3": 4.758e-05, "VAL_G4": 1.51e-06, "VAL_R2": 865100.0, "VAL_R3": 30490.0}
+[2026-11-25 04:36:31 +  161.1s]   sim  18: Gain=89.5dB GBW=0.818MHz PM=85.8 P=51.0uW FoM=160.3 NCV=0.021  {"VAL_A1": 44.05, "VAL_A2": 25.83, "VAL_A3": 28.31, "VAL_A4": 297.8, "VAL_C1": 5.948e-13, "VAL_C2": 1.718e-13, "VAL_C3": 1.145e-12, "VAL_G1": 3.037e-06, "VAL_G2": 1.76e-05, "VAL_G3": 0.000382, "VAL_G4": 2.088e-06, "VAL_R2": 928400.0, "VAL_R3": 90400.0}
+[2026-11-25 04:36:31 +  161.1s]   sim  19: Gain=99.5dB GBW=1.010MHz PM=61.0 P=30.3uW FoM=333.5 NCV=0.000  {"VAL_A1": 68.86, "VAL_A2": 14.97, "VAL_A3": 165.8, "VAL_A4": 59.86, "VAL_C1": 7.202e-13, "VAL_C2": 3.267e-13, "VAL_C3": 3.367e-13, "VAL_G1": 3.915e-06, "VAL_G2": 6.44e-06, "VAL_G3": 0.0002253, "VAL_G4": 6.364e-06, "VAL_R2": 69470.0, "VAL_R3": 405600.0}
+[2026-11-25 04:36:31 +  161.1s]   sim  20: Gain=80.2dB GBW=0.536MHz PM=-180.0 P=2.4uW FoM=2229.0 NCV=4.564  {"VAL_A1": 89.71, "VAL_A2": 10.24, "VAL_A3": 55.87, "VAL_A4": 287.5, "VAL_C1": 1.305e-13, "VAL_C2": 3.238e-13, "VAL_C3": 1.492e-13, "VAL_G1": 1.335e-06, "VAL_G2": 1.168e-06, "VAL_G3": 1.372e-05, "VAL_G4": 1.311e-06, "VAL_R2": 2112.0, "VAL_R3": 16060.0}
+[2026-11-25 04:36:31 +  161.1s]   generation 1 done (0.13s Spectre for 10 candidates)
+[2026-11-25 04:36:32 +  161.4s]   sim  21: Gain=82.9dB GBW=0.997MHz PM=-180.0 P=4.1uW FoM=2417.1 NCV=4.297  {"VAL_A1": 80.96, "VAL_A2": 18.16, "VAL_A3": 22.92, "VAL_A4": 151.9, "VAL_C1": 1.112e-13, "VAL_C2": 3.531e-13, "VAL_C3": 4.276e-13, "VAL_G1": 1.446e-06, "VAL_G2": 6.761e-06, "VAL_G3": 1.64e-05, "VAL_G4": 1.549e-06, "VAL_R2": 22940.0, "VAL_R3": 2295.0}
+[2026-11-25 04:36:32 +  161.4s]   sim  22: Gain=93.6dB GBW=3.330MHz PM=-180.0 P=16.0uW FoM=2085.4 NCV=4.273  {"VAL_A1": 86.29, "VAL_A2": 24.06, "VAL_A3": 39.96, "VAL_A4": 135.8, "VAL_C1": 3.437e-13, "VAL_C2": 8.036e-13, "VAL_C3": 2.597e-13, "VAL_G1": 1.377e-05, "VAL_G2": 2.404e-05, "VAL_G3": 5.574e-05, "VAL_G4": 1.7e-06, "VAL_R2": 4796.0, "VAL_R3": 585300.0}
+[2026-11-25 04:36:32 +  161.4s]   sim  23: Gain=88.4dB GBW=0.935MHz PM=-180.0 P=5.2uW FoM=1787.4 NCV=4.273  {"VAL_A1": 64.67, "VAL_A2": 14.4, "VAL_A3": 295.1, "VAL_A4": 256.2, "VAL_C1": 1.003e-13, "VAL_C2": 1.358e-13, "VAL_C3": 3.388e-13, "VAL_G1": 3.029e-06, "VAL_G2": 1.486e-06, "VAL_G3": 3.139e-05, "VAL_G4": 3.161e-06, "VAL_R2": 26460.0, "VAL_R3": 15600.0}
+[2026-11-25 04:36:32 +  161.4s]   sim  24: Gain=101.1dB GBW=2.899MHz PM=-180.0 P=168.4uW FoM=172.2 NCV=6.640  {"VAL_A1": 130.1, "VAL_A2": 11.67, "VAL_A3": 79.6, "VAL_A4": 52.3, "VAL_C1": 2.719e-13, "VAL_C2": 6.342e-13, "VAL_C3": 4.207e-13, "VAL_G1": 3.276e-05, "VAL_G2": 1.939e-06, "VAL_G3": 0.001333, "VAL_G4": 1.003e-06, "VAL_R2": 8471.0, "VAL_R3": 8431.0}
+[2026-11-25 04:36:32 +  161.4s]   sim  25: Gain=87.3dB GBW=2.251MHz PM=8.3 P=59.6uW FoM=377.6 NCV=1.042  {"VAL_A1": 34.21, "VAL_A2": 12.85, "VAL_A3": 59.49, "VAL_A4": 152.6, "VAL_C1": 1.913e-13, "VAL_C2": 1.418e-13, "VAL_C3": 1.221e-13, "VAL_G1": 5.634e-06, "VAL_G2": 1.114e-06, "VAL_G3": 0.0004788, "VAL_G4": 4.425e-06, "VAL_R2": 197100.0, "VAL_R3": 64620.0}
+[2026-11-25 04:36:32 +  161.4s]   sim  26: Gain=84.5dB GBW=0.326MHz PM=88.3 P=114.2uW FoM=28.6 NCV=1.823  {"VAL_A1": 62.04, "VAL_A2": 12.79, "VAL_A3": 21.72, "VAL_A4": 134.8, "VAL_C1": 5.14e-13, "VAL_C2": 1.006e-13, "VAL_C3": 4.692e-13, "VAL_G1": 1.056e-06, "VAL_G2": 9.879e-06, "VAL_G3": 0.0009277, "VAL_G4": 1.937e-06, "VAL_R2": 134600.0, "VAL_R3": 63580.0}
+[2026-11-25 04:36:32 +  161.4s]   sim  27: Gain=80.7dB GBW=0.493MHz PM=-180.0 P=3.9uW FoM=1254.9 NCV=4.620  {"VAL_A1": 47.41, "VAL_A2": 15.35, "VAL_A3": 32.95, "VAL_A4": 157.4, "VAL_C1": 1.021e-13, "VAL_C2": 3.865e-13, "VAL_C3": 7.404e-13, "VAL_G1": 1.046e-06, "VAL_G2": 1.124e-06, "VAL_G3": 2.71e-05, "VAL_G4": 1.272e-06, "VAL_R2": 24330.0, "VAL_R3": 148000.0}
+[2026-11-25 04:36:32 +  161.4s]   sim  28: Gain=97.4dB GBW=3.691MHz PM=49.3 P=43.2uW FoM=854.7 NCV=0.104  {"VAL_A1": 68.6, "VAL_A2": 17.54, "VAL_A3": 80.51, "VAL_A4": 285.1, "VAL_C1": 3.459e-13, "VAL_C2": 2.112e-13, "VAL_C3": 1.048e-13, "VAL_G1": 5.711e-06, "VAL_G2": 2.23e-05, "VAL_G3": 0.0002813, "VAL_G4": 2.262e-05, "VAL_R2": 71070.0, "VAL_R3": 21580.0}
+[2026-11-25 04:36:32 +  161.4s]   sim  29: Gain=84.3dB GBW=0.396MHz PM=58.8 P=13.3uW FoM=296.6 NCV=0.443  {"VAL_A1": 57.12, "VAL_A2": 16.68, "VAL_A3": 36.66, "VAL_A4": 198.3, "VAL_C1": 3.19e-13, "VAL_C2": 2.805e-13, "VAL_C3": 3.842e-13, "VAL_G1": 1.08e-06, "VAL_G2": 1.188e-06, "VAL_G3": 3.633e-05, "VAL_G4": 7.031e-05, "VAL_R2": 1322.0, "VAL_R3": 5874.0}
+[2026-11-25 04:36:32 +  161.4s]   sim  30: Gain=110.1dB GBW=0.316MHz PM=80.5 P=12.9uW FoM=244.9 NCV=0.549  {"VAL_A1": 190.4, "VAL_A2": 31.03, "VAL_A3": 122.8, "VAL_A4": 297.8, "VAL_C1": 5.637e-13, "VAL_C2": 2.037e-13, "VAL_C3": 5.351e-13, "VAL_G1": 1.004e-06, "VAL_G2": 3.154e-06, "VAL_G3": 9.805e-05, "VAL_G4": 1.127e-06, "VAL_R2": 78680.0, "VAL_R3": 2616.0}
+[2026-11-25 04:36:32 +  161.4s]   generation 2 done (0.34s Spectre for 10 candidates)
+[2026-11-25 04:36:32 +  161.6s]   sim  31: Gain=103.7dB GBW=4.114MHz PM=-180.0 P=73.2uW FoM=562.3 NCV=4.736  {"VAL_A1": 199.7, "VAL_A2": 21.85, "VAL_A3": 37.61, "VAL_A4": 170.2, "VAL_C1": 1.497e-13, "VAL_C2": 3.018e-13, "VAL_C3": 3.995e-13, "VAL_G1": 3.379e-05, "VAL_G2": 2.092e-06, "VAL_G3": 0.000524, "VAL_G4": 1.389e-05, "VAL_R2": 7000.0, "VAL_R3": 17600.0}
+[2026-11-25 04:36:32 +  161.6s]   sim  32: Gain=94.4dB GBW=2.450MHz PM=-180.0 P=8.8uW FoM=2770.5 NCV=4.273  {"VAL_A1": 172.7, "VAL_A2": 12.7, "VAL_A3": 47.08, "VAL_A4": 119.5, "VAL_C1": 1e-13, "VAL_C2": 1.31e-13, "VAL_C3": 2.454e-13, "VAL_G1": 8.261e-06, "VAL_G2": 3.402e-06, "VAL_G3": 4.896e-05, "VAL_G4": 1.407e-06, "VAL_R2": 2748.0, "VAL_R3": 35960.0}
+[2026-11-25 04:36:32 +  161.6s]   sim  33: Gain=85.1dB GBW=0.516MHz PM=-180.0 P=2.4uW FoM=2141.0 NCV=4.535  {"VAL_A1": 151.0, "VAL_A2": 15.35, "VAL_A3": 35.26, "VAL_A4": 136.7, "VAL_C1": 2.91e-13, "VAL_C2": 2.355e-13, "VAL_C3": 2.665e-13, "VAL_G1": 3.577e-06, "VAL_G2": 1.015e-06, "VAL_G3": 9.896e-06, "VAL_G4": 1.006e-06, "VAL_R2": 612700.0, "VAL_R3": 18640.0}
+[2026-11-25 04:36:32 +  161.6s]   sim  34: Gain=86.5dB GBW=0.707MHz PM=-180.0 P=6.2uW FoM=1130.7 NCV=4.273  {"VAL_A1": 117.0, "VAL_A2": 10.29, "VAL_A3": 28.61, "VAL_A4": 191.4, "VAL_C1": 1.352e-13, "VAL_C2": 3.365e-13, "VAL_C3": 3.147e-13, "VAL_G1": 1.004e-06, "VAL_G2": 1.699e-06, "VAL_G3": 4.562e-05, "VAL_G4": 1.048e-06, "VAL_R2": 162500.0, "VAL_R3": 435900.0}
+[2026-11-25 04:36:32 +  161.6s]   sim  35: Gain=93.2dB GBW=1.990MHz PM=-180.0 P=17.8uW FoM=1119.6 NCV=4.273  {"VAL_A1": 73.59, "VAL_A2": 20.07, "VAL_A3": 40.47, "VAL_A4": 169.6, "VAL_C1": 1.002e-13, "VAL_C2": 3.723e-13, "VAL_C3": 1.989e-13, "VAL_G1": 2.72e-06, "VAL_G2": 3.626e-06, "VAL_G3": 0.0001312, "VAL_G4": 4.23e-06, "VAL_R2": 6402.0, "VAL_R3": 95600.0}
+[2026-11-25 04:36:32 +  161.6s]   sim  36: Gain=66.0dB GBW=0.920MHz PM=-180.0 P=5.6uW FoM=1631.3 NCV=4.496  {"VAL_A1": 31.82, "VAL_A2": 10.02, "VAL_A3": 73.16, "VAL_A4": 134.3, "VAL_C1": 1.078e-13, "VAL_C2": 3.559e-13, "VAL_C3": 1.453e-13, "VAL_G1": 1.378e-06, "VAL_G2": 1.107e-05, "VAL_G3": 5.926e-06, "VAL_G4": 1.616e-05, "VAL_R2": 55150.0, "VAL_R3": 453.8}
+[2026-11-25 04:36:32 +  161.6s]   sim  37: Gain=72.7dB GBW=0.267MHz PM=-180.0 P=1.3uW FoM=2135.0 NCV=5.035  {"VAL_A1": 57.26, "VAL_A2": 27.86, "VAL_A3": 86.52, "VAL_A4": 117.1, "VAL_C1": 1.457e-13, "VAL_C2": 6.307e-13, "VAL_C3": 5.406e-13, "VAL_G1": 1.904e-06, "VAL_G2": 1.304e-06, "VAL_G3": 2.776e-06, "VAL_G4": 1.248e-06, "VAL_R2": 26650.0, "VAL_R3": 23290.0}
+[2026-11-25 04:36:32 +  161.6s]   sim  38: Gain=101.9dB GBW=3.296MHz PM=25.8 P=52.6uW FoM=626.7 NCV=0.582  {"VAL_A1": 97.19, "VAL_A2": 25.36, "VAL_A3": 58.44, "VAL_A4": 98.38, "VAL_C1": 1.105e-13, "VAL_C2": 1.049e-13, "VAL_C3": 7.428e-13, "VAL_G1": 1.596e-06, "VAL_G2": 1.156e-05, "VAL_G3": 0.0004051, "VAL_G4": 6.889e-06, "VAL_R2": 5975.0, "VAL_R3": 46490.0}
+[2026-11-25 04:36:32 +  161.6s]   sim  39: Gain=93.5dB GBW=2.120MHz PM=-180.0 P=8.2uW FoM=2596.9 NCV=4.273  {"VAL_A1": 74.94, "VAL_A2": 32.86, "VAL_A3": 52.71, "VAL_A4": 136.7, "VAL_C1": 1.149e-13, "VAL_C2": 4.375e-13, "VAL_C3": 5.209e-13, "VAL_G1": 1.119e-05, "VAL_G2": 7.085e-06, "VAL_G3": 3.047e-05, "VAL_G4": 1e-06, "VAL_R2": 14610.0, "VAL_R3": 5087.0}
+[2026-11-25 04:36:32 +  161.6s]   sim  40: Gain=75.7dB GBW=1.074MHz PM=-180.0 P=7.9uW FoM=1363.6 NCV=4.382  {"VAL_A1": 71.7, "VAL_A2": 47.63, "VAL_A3": 37.8, "VAL_A4": 191.7, "VAL_C1": 1.287e-13, "VAL_C2": 8.292e-13, "VAL_C3": 2.308e-13, "VAL_G1": 3.177e-06, "VAL_G2": 2.805e-05, "VAL_G3": 1.868e-06, "VAL_G4": 1.299e-06, "VAL_R2": 61900.0, "VAL_R3": 10740.0}
+[2026-11-25 04:36:32 +  161.6s]   generation 3 done (0.13s Spectre for 10 candidates)
+[2026-11-25 04:36:32 +  161.7s]   sim  41: Gain=82.1dB GBW=2.589MHz PM=-180.0 P=9.2uW FoM=2805.0 NCV=4.307  {"VAL_A1": 46.47, "VAL_A2": 25.3, "VAL_A3": 32.2, "VAL_A4": 221.2, "VAL_C1": 1.206e-13, "VAL_C2": 3.387e-13, "VAL_C3": 3.203e-13, "VAL_G1": 1.262e-05, "VAL_G2": 1.541e-05, "VAL_G3": 1.641e-05, "VAL_G4": 4.451e-06, "VAL_R2": 4687.0, "VAL_R3": 88650.0}
+[2026-11-25 04:36:32 +  161.7s]   sim  42: Gain=96.8dB GBW=1.074MHz PM=-180.0 P=3.8uW FoM=2797.3 NCV=4.273  {"VAL_A1": 288.6, "VAL_A2": 16.33, "VAL_A3": 47.66, "VAL_A4": 148.1, "VAL_C1": 1.244e-13, "VAL_C2": 1.062e-13, "VAL_C3": 2.62e-13, "VAL_G1": 3.195e-06, "VAL_G2": 1.332e-06, "VAL_G3": 2.13e-05, "VAL_G4": 1.638e-06, "VAL_R2": 20450.0, "VAL_R3": 834000.0}
+[2026-11-25 04:36:32 +  161.7s]   sim  43: Gain=77.7dB GBW=0.531MHz PM=-180.0 P=2.8uW FoM=1903.8 NCV=4.600  {"VAL_A1": 69.18, "VAL_A2": 18.27, "VAL_A3": 49.22, "VAL_A4": 168.0, "VAL_C1": 2.219e-13, "VAL_C2": 3.039e-13, "VAL_C3": 5.789e-13, "VAL_G1": 1.01e-06, "VAL_G2": 6.428e-06, "VAL_G3": 6.887e-06, "VAL_G4": 1.488e-06, "VAL_R2": 9476.0, "VAL_R3": 1666.0}
+[2026-11-25 04:36:32 +  161.7s]   sim  44: Gain=92.6dB GBW=1.023MHz PM=-180.0 P=4.0uW FoM=2530.2 NCV=4.273  {"VAL_A1": 160.6, "VAL_A2": 17.67, "VAL_A3": 93.55, "VAL_A4": 82.92, "VAL_C1": 1.02e-13, "VAL_C2": 2.331e-13, "VAL_C3": 3.697e-13, "VAL_G1": 5.594e-06, "VAL_G2": 1.55e-06, "VAL_G3": 1.805e-05, "VAL_G4": 1.359e-06, "VAL_R2": 12590.0, "VAL_R3": 74130.0}
+[2026-11-25 04:36:32 +  161.7s]   sim  45: Gain=90.0dB GBW=1.295MHz PM=-180.0 P=5.7uW FoM=2275.8 NCV=4.273  {"VAL_A1": 98.43, "VAL_A2": 20.77, "VAL_A3": 77.47, "VAL_A4": 203.2, "VAL_C1": 1.077e-13, "VAL_C2": 1.894e-13, "VAL_C3": 4.118e-13, "VAL_G1": 6.653e-06, "VAL_G2": 2.458e-06, "VAL_G3": 1.979e-05, "VAL_G4": 9.414e-06, "VAL_R2": 16850.0, "VAL_R3": 2640.0}
+[2026-11-25 04:36:32 +  161.7s]   sim  46: Gain=96.4dB GBW=0.963MHz PM=-180.0 P=4.3uW FoM=2225.1 NCV=4.273  {"VAL_A1": 200.7, "VAL_A2": 24.22, "VAL_A3": 45.69, "VAL_A4": 51.72, "VAL_C1": 1.3e-13, "VAL_C2": 1.369e-13, "VAL_C3": 1.543e-13, "VAL_G1": 1.335e-06, "VAL_G2": 2.073e-06, "VAL_G3": 2.184e-05, "VAL_G4": 7.396e-06, "VAL_R2": 563.6, "VAL_R3": 8441.0}
+[2026-11-25 04:36:32 +  161.7s]   sim  47: Gain=77.5dB GBW=0.783MHz PM=-180.0 P=5.1uW FoM=1539.2 NCV=4.361  {"VAL_A1": 69.7, "VAL_A2": 15.17, "VAL_A3": 53.49, "VAL_A4": 226.3, "VAL_C1": 1.453e-13, "VAL_C2": 3.001e-13, "VAL_C3": 8.185e-13, "VAL_G1": 1.538e-05, "VAL_G2": 1.039e-06, "VAL_G3": 8.141e-06, "VAL_G4": 1.437e-06, "VAL_R2": 13760.0, "VAL_R3": 37270.0}
+[2026-11-25 04:36:32 +  161.7s]   sim  48: Gain=70.1dB GBW=0.389MHz PM=-180.0 P=1.5uW FoM=2677.4 NCV=4.893  {"VAL_A1": 147.3, "VAL_A2": 11.1, "VAL_A3": 22.85, "VAL_A4": 148.4, "VAL_C1": 1.099e-13, "VAL_C2": 1.51e-13, "VAL_C3": 4.151e-13, "VAL_G1": 1.268e-06, "VAL_G2": 3.022e-06, "VAL_G3": 2.002e-06, "VAL_G4": 1.529e-06, "VAL_R2": 26740.0, "VAL_R3": 11680.0}
+[2026-11-25 04:36:32 +  161.7s]   sim  49: Gain=106.7dB GBW=1.794MHz PM=-180.0 P=11.5uW FoM=1565.6 NCV=4.273  {"VAL_A1": 256.2, "VAL_A2": 23.12, "VAL_A3": 90.61, "VAL_A4": 138.0, "VAL_C1": 1.729e-13, "VAL_C2": 3.07e-13, "VAL_C3": 3.162e-13, "VAL_G1": 1.391e-05, "VAL_G2": 2.035e-06, "VAL_G3": 6.22e-05, "VAL_G4": 1.397e-06, "VAL_R2": 17740.0, "VAL_R3": 20700.0}
+[2026-11-25 04:36:32 +  161.7s]   sim  50: Gain=76.1dB GBW=0.945MHz PM=-180.0 P=8.8uW FoM=1077.0 NCV=4.377  {"VAL_A1": 95.04, "VAL_A2": 12.49, "VAL_A3": 68.44, "VAL_A4": 120.3, "VAL_C1": 3.273e-13, "VAL_C2": 4.884e-13, "VAL_C3": 3.866e-13, "VAL_G1": 3.106e-05, "VAL_G2": 1.728e-06, "VAL_G3": 5.789e-06, "VAL_G4": 1.767e-06, "VAL_R2": 109100.0, "VAL_R3": 8973.0}
+[2026-11-25 04:36:32 +  161.7s]   generation 4 done (0.12s Spectre for 10 candidates)
+[2026-11-25 04:36:32 +  161.9s]   sim  51: Gain=70.3dB GBW=0.922MHz PM=-180.0 P=4.5uW FoM=2061.7 NCV=4.446  {"VAL_A1": 294.9, "VAL_A2": 10.0, "VAL_A3": 21.03, "VAL_A4": 182.3, "VAL_C1": 1.053e-13, "VAL_C2": 2.192e-13, "VAL_C3": 1.818e-13, "VAL_G1": 6.315e-06, "VAL_G2": 1.119e-05, "VAL_G3": 1.049e-06, "VAL_G4": 1.212e-06, "VAL_R2": 65430.0, "VAL_R3": 215700.0}
+[2026-11-25 04:36:32 +  161.9s]   sim  52: Gain=90.1dB GBW=0.625MHz PM=-180.0 P=2.6uW FoM=2393.6 NCV=4.379  {"VAL_A1": 286.0, "VAL_A2": 14.87, "VAL_A3": 17.02, "VAL_A4": 63.64, "VAL_C1": 1.911e-13, "VAL_C2": 1.11e-13, "VAL_C3": 2.874e-13, "VAL_G1": 2.285e-06, "VAL_G2": 1.185e-06, "VAL_G3": 1.363e-05, "VAL_G4": 1.205e-06, "VAL_R2": 14330.0, "VAL_R3": 121600.0}
+[2026-11-25 04:36:32 +  161.9s]   sim  53: Gain=79.8dB GBW=0.569MHz PM=-180.0 P=2.2uW FoM=2560.3 NCV=4.521  {"VAL_A1": 114.2, "VAL_A2": 14.82, "VAL_A3": 40.42, "VAL_A4": 119.3, "VAL_C1": 1.894e-13, "VAL_C2": 1.932e-13, "VAL_C3": 2.332e-13, "VAL_G1": 3.423e-06, "VAL_G2": 1.028e-06, "VAL_G3": 6.67e-06, "VAL_G4": 2.953e-06, "VAL_R2": 31840.0, "VAL_R3": 898000.0}
+[2026-11-25 04:36:32 +  161.9s]   sim  54: Gain=85.3dB GBW=0.826MHz PM=-180.0 P=4.2uW FoM=1983.3 NCV=4.273  {"VAL_A1": 139.7, "VAL_A2": 10.01, "VAL_A3": 27.96, "VAL_A4": 81.56, "VAL_C1": 1.691e-13, "VAL_C2": 2.351e-13, "VAL_C3": 1.349e-13, "VAL_G1": 1.014e-06, "VAL_G2": 2.36e-06, "VAL_G3": 2.527e-05, "VAL_G4": 2.671e-06, "VAL_R2": 132.5, "VAL_R3": 136000.0}
+[2026-11-25 04:36:32 +  161.9s]   sim  55: Gain=82.8dB GBW=0.724MHz PM=-180.0 P=4.7uW FoM=1547.1 NCV=4.298  {"VAL_A1": 53.77, "VAL_A2": 10.02, "VAL_A3": 128.9, "VAL_A4": 62.95, "VAL_C1": 1.009e-13, "VAL_C2": 3.707e-13, "VAL_C3": 2.304e-13, "VAL_G1": 1.413e-06, "VAL_G2": 1.243e-06, "VAL_G3": 3.252e-05, "VAL_G4": 1.158e-06, "VAL_R2": 8182.0, "VAL_R3": 135100.0}
+[2026-11-25 04:36:32 +  161.9s]   sim  56: Gain=92.0dB GBW=1.281MHz PM=-180.0 P=5.9uW FoM=2163.3 NCV=4.273  {"VAL_A1": 213.2, "VAL_A2": 11.05, "VAL_A3": 47.59, "VAL_A4": 76.47, "VAL_C1": 1.049e-13, "VAL_C2": 3.388e-13, "VAL_C3": 1.215e-13, "VAL_G1": 9.252e-06, "VAL_G2": 1.021e-06, "VAL_G3": 2.675e-05, "VAL_G4": 2.035e-06, "VAL_R2": 2901.0, "VAL_R3": 819300.0}
+[2026-11-25 04:36:32 +  161.9s]   sim  57: Gain=93.5dB GBW=1.203MHz PM=-180.0 P=7.0uW FoM=1723.0 NCV=4.273  {"VAL_A1": 177.0, "VAL_A2": 10.23, "VAL_A3": 86.68, "VAL_A4": 85.39, "VAL_C1": 2.569e-13, "VAL_C2": 1.01e-13, "VAL_C3": 2.915e-13, "VAL_G1": 8.659e-06, "VAL_G2": 1.006e-06, "VAL_G3": 3.782e-05, "VAL_G4": 1.01e-06, "VAL_R2": 7832.0, "VAL_R3": 386400.0}
+[2026-11-25 04:36:32 +  161.9s]   sim  58: Gain=85.4dB GBW=0.797MHz PM=-180.0 P=3.4uW FoM=2336.7 NCV=4.273  {"VAL_A1": 143.4, "VAL_A2": 10.27, "VAL_A3": 58.19, "VAL_A4": 184.2, "VAL_C1": 1.001e-13, "VAL_C2": 2.792e-13, "VAL_C3": 3.095e-13, "VAL_G1": 3.789e-06, "VAL_G2": 1.097e-06, "VAL_G3": 1.615e-05, "VAL_G4": 2.495e-06, "VAL_R2": 10820.0, "VAL_R3": 254900.0}
+[2026-11-25 04:36:32 +  161.9s]   sim  59: Gain=100.7dB GBW=1.007MHz PM=1.9 P=38.4uW FoM=262.2 NCV=0.965  {"VAL_A1": 170.0, "VAL_A2": 10.16, "VAL_A3": 78.9, "VAL_A4": 72.97, "VAL_C1": 1.616e-13, "VAL_C2": 4.418e-13, "VAL_C3": 2.398e-13, "VAL_G1": 2.997e-06, "VAL_G2": 1.086e-06, "VAL_G3": 0.0003104, "VAL_G4": 1.524e-06, "VAL_R2": 2934.0, "VAL_R3": 344000.0}
+[2026-11-25 04:36:32 +  161.9s]   sim  60: Gain=89.7dB GBW=0.412MHz PM=-180.0 P=2.0uW FoM=2018.1 NCV=4.684  {"VAL_A1": 234.9, "VAL_A2": 13.65, "VAL_A3": 65.7, "VAL_A4": 240.9, "VAL_C1": 1.065e-13, "VAL_C2": 5.005e-13, "VAL_C3": 1.384e-13, "VAL_G1": 1.039e-06, "VAL_G2": 1.018e-06, "VAL_G3": 1.112e-05, "VAL_G4": 1.779e-06, "VAL_R2": 16410.0, "VAL_R3": 189200.0}
+[2026-11-25 04:36:32 +  161.9s]   generation 5 done (0.12s Spectre for 10 candidates)
+[2026-11-25 04:36:32 +  162.0s]   sim  61: Gain=79.9dB GBW=0.789MHz PM=-180.0 P=4.3uW FoM=1820.0 NCV=4.333  {"VAL_A1": 109.3, "VAL_A2": 10.5, "VAL_A3": 15.57, "VAL_A4": 42.46, "VAL_C1": 1.95e-13, "VAL_C2": 7.175e-13, "VAL_C3": 4.393e-13, "VAL_G1": 5.938e-06, "VAL_G2": 1.619e-06, "VAL_G3": 1.946e-05, "VAL_G4": 1.541e-06, "VAL_R2": 38950.0, "VAL_R3": 980800.0}
+[2026-11-25 04:36:32 +  162.0s]   sim  62: Gain=79.3dB GBW=0.873MHz PM=-180.0 P=3.1uW FoM=2837.2 NCV=4.340  {"VAL_A1": 122.4, "VAL_A2": 10.17, "VAL_A3": 21.91, "VAL_A4": 59.11, "VAL_C1": 1.697e-13, "VAL_C2": 1.115e-13, "VAL_C3": 2.31e-13, "VAL_G1": 1.101e-06, "VAL_G2": 5.522e-06, "VAL_G3": 1.125e-05, "VAL_G4": 1.148e-06, "VAL_R2": 43330.0, "VAL_R3": 856200.0}
+[2026-11-25 04:36:32 +  162.0s]   sim  63: Gain=79.7dB GBW=0.408MHz PM=-180.0 P=1.6uW FoM=2548.6 NCV=4.752  {"VAL_A1": 214.6, "VAL_A2": 10.05, "VAL_A3": 29.26, "VAL_A4": 112.2, "VAL_C1": 2.485e-13, "VAL_C2": 2.3e-13, "VAL_C3": 2.1e-13, "VAL_G1": 1.637e-06, "VAL_G2": 1.615e-06, "VAL_G3": 5.195e-06, "VAL_G4": 1.629e-06, "VAL_R2": 14770.0, "VAL_R3": 96510.0}
+[2026-11-25 04:36:32 +  162.0s]   sim  64: Gain=89.7dB GBW=0.832MHz PM=-180.0 P=4.0uW FoM=2098.8 NCV=4.273  {"VAL_A1": 254.8, "VAL_A2": 14.32, "VAL_A3": 77.47, "VAL_A4": 34.51, "VAL_C1": 1.989e-13, "VAL_C2": 1.006e-13, "VAL_C3": 3.549e-13, "VAL_G1": 9.691e-06, "VAL_G2": 1.2e-06, "VAL_G3": 9.706e-06, "VAL_G4": 1.561e-06, "VAL_R2": 6255.0, "VAL_R3": 42890.0}
+[2026-11-25 04:36:32 +  162.0s]   sim  65: Gain=99.6dB GBW=2.811MHz PM=-180.0 P=27.5uW FoM=1020.7 NCV=4.273  {"VAL_A1": 291.9, "VAL_A2": 13.29, "VAL_A3": 28.17, "VAL_A4": 125.9, "VAL_C1": 2.046e-13, "VAL_C2": 1e-13, "VAL_C3": 1.506e-13, "VAL_G1": 7.029e-06, "VAL_G2": 2.043e-06, "VAL_G3": 0.000206, "VAL_G4": 5.383e-06, "VAL_R2": 146200.0, "VAL_R3": 396900.0}
+[2026-11-25 04:36:32 +  162.0s]   sim  66: Gain=90.0dB GBW=1.740MHz PM=-180.0 P=5.7uW FoM=3070.6 NCV=4.273  {"VAL_A1": 176.1, "VAL_A2": 11.61, "VAL_A3": 39.62, "VAL_A4": 60.49, "VAL_C1": 2.035e-13, "VAL_C2": 1.848e-13, "VAL_C3": 2.879e-13, "VAL_G1": 5.231e-06, "VAL_G2": 4.579e-06, "VAL_G3": 2.597e-05, "VAL_G4": 1.646e-06, "VAL_R2": 98310.0, "VAL_R3": 933800.0}
+[2026-11-25 04:36:32 +  162.0s]   sim  67: Gain=93.6dB GBW=1.025MHz PM=-180.0 P=9.2uW FoM=1118.8 NCV=4.273  {"VAL_A1": 258.8, "VAL_A2": 10.05, "VAL_A3": 24.87, "VAL_A4": 87.2, "VAL_C1": 1.199e-13, "VAL_C2": 2.235e-13, "VAL_C3": 2.627e-13, "VAL_G1": 1.229e-06, "VAL_G2": 1.574e-06, "VAL_G3": 6.966e-05, "VAL_G4": 1.049e-06, "VAL_R2": 28850.0, "VAL_R3": 25690.0}
+[2026-11-25 04:36:32 +  162.0s]   sim  68: Gain=87.1dB GBW=1.039MHz PM=-180.0 P=2.9uW FoM=3535.5 NCV=4.273  {"VAL_A1": 297.2, "VAL_A2": 10.19, "VAL_A3": 35.34, "VAL_A4": 98.0, "VAL_C1": 1.034e-13, "VAL_C2": 1.171e-13, "VAL_C3": 2.161e-13, "VAL_G1": 4.35e-06, "VAL_G2": 2.281e-06, "VAL_G3": 9.465e-06, "VAL_G4": 1.759e-06, "VAL_R2": 5120.0, "VAL_R3": 250000.0}
+[2026-11-25 04:36:32 +  162.0s]   sim  69: Gain=86.3dB GBW=0.616MHz PM=-180.0 P=2.4uW FoM=2567.1 NCV=4.392  {"VAL_A1": 294.1, "VAL_A2": 10.28, "VAL_A3": 28.06, "VAL_A4": 76.94, "VAL_C1": 2.028e-13, "VAL_C2": 1.566e-13, "VAL_C3": 2.299e-13, "VAL_G1": 1.012e-06, "VAL_G2": 3.29e-06, "VAL_G3": 9.057e-06, "VAL_G4": 2.34e-06, "VAL_R2": 10160.0, "VAL_R3": 181900.0}
+[2026-11-25 04:36:32 +  162.0s]   sim  70: Gain=93.2dB GBW=1.796MHz PM=-180.0 P=8.3uW FoM=2166.4 NCV=4.273  {"VAL_A1": 248.8, "VAL_A2": 10.56, "VAL_A3": 37.96, "VAL_A4": 159.5, "VAL_C1": 1.78e-13, "VAL_C2": 1.001e-13, "VAL_C3": 5.417e-13, "VAL_G1": 1.449e-05, "VAL_G2": 2.337e-06, "VAL_G3": 3.233e-05, "VAL_G4": 3.102e-06, "VAL_R2": 38310.0, "VAL_R3": 215800.0}
+[2026-11-25 04:36:32 +  162.0s]   generation 6 done (0.13s Spectre for 10 candidates)
+[2026-11-25 04:36:32 +  162.1s]   sim  71: Gain=91.8dB GBW=0.642MHz PM=-180.0 P=4.7uW FoM=1355.8 NCV=4.355  {"VAL_A1": 258.8, "VAL_A2": 10.03, "VAL_A3": 26.77, "VAL_A4": 114.4, "VAL_C1": 1.457e-13, "VAL_C2": 1.824e-13, "VAL_C3": 3.999e-13, "VAL_G1": 1.052e-06, "VAL_G2": 1.108e-06, "VAL_G3": 3.393e-05, "VAL_G4": 1.228e-06, "VAL_R2": 43390.0, "VAL_R3": 915500.0}
+[2026-11-25 04:36:32 +  162.1s]   sim  72: Gain=91.4dB GBW=1.301MHz PM=-180.0 P=4.0uW FoM=3289.2 NCV=4.273  {"VAL_A1": 295.6, "VAL_A2": 13.73, "VAL_A3": 30.37, "VAL_A4": 66.3, "VAL_C1": 1.014e-13, "VAL_C2": 1.51e-13, "VAL_C3": 2.943e-13, "VAL_G1": 4.412e-06, "VAL_G2": 2.799e-06, "VAL_G3": 1.365e-05, "VAL_G4": 4.885e-06, "VAL_R2": 2889.0, "VAL_R3": 492600.0}
+[2026-11-25 04:36:32 +  162.1s]   sim  73: Gain=98.3dB GBW=2.218MHz PM=10.9 P=9.2uW FoM=2408.0 NCV=0.802  {"VAL_A1": 189.3, "VAL_A2": 21.12, "VAL_A3": 129.9, "VAL_A4": 94.39, "VAL_C1": 1.305e-13, "VAL_C2": 1.741e-13, "VAL_C3": 1.757e-13, "VAL_G1": 1.059e-06, "VAL_G2": 2.443e-05, "VAL_G3": 2.478e-05, "VAL_G4": 1e-06, "VAL_R2": 11880.0, "VAL_R3": 856300.0}
+[2026-11-25 04:36:32 +  162.1s]   sim  74: Gain=90.6dB GBW=0.636MHz PM=-180.0 P=3.4uW FoM=1848.4 NCV=4.364  {"VAL_A1": 149.7, "VAL_A2": 35.46, "VAL_A3": 11.99, "VAL_A4": 34.01, "VAL_C1": 1.044e-13, "VAL_C2": 3.212e-13, "VAL_C3": 5.863e-13, "VAL_G1": 1.898e-06, "VAL_G2": 1.307e-06, "VAL_G3": 1.584e-05, "VAL_G4": 6.418e-06, "VAL_R2": 167000.0, "VAL_R3": 14270.0}
+[2026-11-25 04:36:32 +  162.1s]   sim  75: Gain=90.5dB GBW=1.348MHz PM=-180.0 P=4.3uW FoM=3161.2 NCV=4.273  {"VAL_A1": 284.6, "VAL_A2": 12.37, "VAL_A3": 36.5, "VAL_A4": 67.69, "VAL_C1": 1.496e-13, "VAL_C2": 2.563e-13, "VAL_C3": 1.845e-13, "VAL_G1": 5.549e-06, "VAL_G2": 5.284e-06, "VAL_G3": 1.287e-05, "VAL_G4": 1.004e-06, "VAL_R2": 37220.0, "VAL_R3": 68960.0}
+[2026-11-25 04:36:32 +  162.1s]   sim  76: Gain=89.3dB GBW=0.974MHz PM=-180.0 P=3.2uW FoM=3046.3 NCV=4.273  {"VAL_A1": 234.8, "VAL_A2": 19.37, "VAL_A3": 13.67, "VAL_A4": 73.91, "VAL_C1": 1.69e-13, "VAL_C2": 1.427e-13, "VAL_C3": 3.459e-13, "VAL_G1": 2.112e-06, "VAL_G2": 4.302e-06, "VAL_G3": 1.207e-05, "VAL_G4": 1.735e-06, "VAL_R2": 1817.0, "VAL_R3": 571100.0}
+[2026-11-25 04:36:32 +  162.1s]   sim  77: Gain=82.5dB GBW=1.150MHz PM=-180.0 P=5.0uW FoM=2291.1 NCV=4.302  {"VAL_A1": 298.1, "VAL_A2": 11.17, "VAL_A3": 49.62, "VAL_A4": 55.62, "VAL_C1": 1.279e-13, "VAL_C2": 1.05e-13, "VAL_C3": 1.541e-13, "VAL_G1": 1.482e-05, "VAL_G2": 1.021e-06, "VAL_G3": 4.233e-06, "VAL_G4": 5.914e-06, "VAL_R2": 20240.0, "VAL_R3": 77360.0}
+[2026-11-25 04:36:32 +  162.1s]   sim  78: Gain=93.8dB GBW=0.876MHz PM=-180.0 P=5.6uW FoM=1562.5 NCV=4.273  {"VAL_A1": 299.1, "VAL_A2": 10.97, "VAL_A3": 27.55, "VAL_A4": 65.88, "VAL_C1": 4.236e-13, "VAL_C2": 3.086e-13, "VAL_C3": 2.961e-13, "VAL_G1": 3.901e-06, "VAL_G2": 2.414e-06, "VAL_G3": 3.28e-05, "VAL_G4": 1.289e-06, "VAL_R2": 4668.0, "VAL_R3": 60610.0}
+[2026-11-25 04:36:32 +  162.1s]   sim  79: Gain=89.2dB GBW=0.302MHz PM=79.2 P=3.7uW FoM=817.7 NCV=0.569  {"VAL_A1": 198.1, "VAL_A2": 13.22, "VAL_A3": 41.73, "VAL_A4": 89.37, "VAL_C1": 6.07e-13, "VAL_C2": 1.014e-13, "VAL_C3": 1.006e-13, "VAL_G1": 1.02e-06, "VAL_G2": 3.59e-06, "VAL_G3": 1.542e-05, "VAL_G4": 6.144e-06, "VAL_R2": 18210.0, "VAL_R3": 128100.0}
+[2026-11-25 04:36:32 +  162.1s]   sim  80: Gain=101.0dB GBW=1.535MHz PM=-180.0 P=7.3uW FoM=2088.1 NCV=4.273  {"VAL_A1": 266.1, "VAL_A2": 14.91, "VAL_A3": 68.32, "VAL_A4": 122.5, "VAL_C1": 1.037e-13, "VAL_C2": 1.392e-13, "VAL_C3": 1.9e-13, "VAL_G1": 2.462e-06, "VAL_G2": 2.334e-06, "VAL_G3": 4.906e-05, "VAL_G4": 2.596e-06, "VAL_R2": 81720.0, "VAL_R3": 129500.0}
+[2026-11-25 04:36:32 +  162.1s]   generation 7 done (0.13s Spectre for 10 candidates)
+[2026-11-25 04:36:33 +  162.4s]   sim  81: Gain=98.3dB GBW=1.358MHz PM=-180.0 P=5.8uW FoM=2327.1 NCV=4.273  {"VAL_A1": 198.5, "VAL_A2": 27.21, "VAL_A3": 127.2, "VAL_A4": 67.26, "VAL_C1": 2.4e-13, "VAL_C2": 5.966e-13, "VAL_C3": 1.015e-13, "VAL_G1": 3.721e-06, "VAL_G2": 1.067e-05, "VAL_G3": 1.768e-05, "VAL_G4": 2.153e-06, "VAL_R2": 13310.0, "VAL_R3": 999200.0}
+[2026-11-25 04:36:33 +  162.4s]   sim  82: Gain=83.2dB GBW=0.718MHz PM=-180.0 P=2.3uW FoM=3172.7 NCV=4.293  {"VAL_A1": 288.5, "VAL_A2": 18.32, "VAL_A3": 48.43, "VAL_A4": 69.69, "VAL_C1": 1.106e-13, "VAL_C2": 1.601e-13, "VAL_C3": 1.917e-13, "VAL_G1": 3.848e-06, "VAL_G2": 1e-06, "VAL_G3": 2.808e-06, "VAL_G4": 6.356e-06, "VAL_R2": 83170.0, "VAL_R3": 668400.0}
+[2026-11-25 04:36:33 +  162.4s]   sim  83: Gain=97.1dB GBW=4.591MHz PM=-180.0 P=14.2uW FoM=3229.0 NCV=4.273  {"VAL_A1": 170.2, "VAL_A2": 10.0, "VAL_A3": 85.33, "VAL_A4": 269.0, "VAL_C1": 1.017e-13, "VAL_C2": 1.01e-13, "VAL_C3": 1e-13, "VAL_G1": 5.21e-06, "VAL_G2": 1.049e-05, "VAL_G3": 8.27e-05, "VAL_G4": 4.386e-06, "VAL_R2": 43210.0, "VAL_R3": 979000.0}
+[2026-11-25 04:36:33 +  162.4s]   sim  84: Gain=101.7dB GBW=6.021MHz PM=-180.0 P=29.1uW FoM=2071.4 NCV=4.273  {"VAL_A1": 132.2, "VAL_A2": 16.62, "VAL_A3": 86.41, "VAL_A4": 114.2, "VAL_C1": 1.089e-13, "VAL_C2": 1e-13, "VAL_C3": 2.301e-13, "VAL_G1": 4.017e-05, "VAL_G2": 2.251e-06, "VAL_G3": 0.0001564, "VAL_G4": 1.026e-06, "VAL_R2": 21100.0, "VAL_R3": 959500.0}
+[2026-11-25 04:36:33 +  162.4s]   sim  85: Gain=93.9dB GBW=4.326MHz PM=-180.0 P=19.6uW FoM=2208.8 NCV=4.273  {"VAL_A1": 260.3, "VAL_A2": 10.16, "VAL_A3": 59.23, "VAL_A4": 140.0, "VAL_C1": 1.618e-13, "VAL_C2": 1.314e-13, "VAL_C3": 5.313e-13, "VAL_G1": 9.596e-06, "VAL_G2": 5.704e-05, "VAL_G3": 2.772e-05, "VAL_G4": 2.208e-06, "VAL_R2": 49630.0, "VAL_R3": 210300.0}
+[2026-11-25 04:36:33 +  162.4s]   sim  86: Gain=102.3dB GBW=2.186MHz PM=-180.0 P=21.0uW FoM=1041.7 NCV=4.273  {"VAL_A1": 292.9, "VAL_A2": 10.19, "VAL_A3": 62.53, "VAL_A4": 57.38, "VAL_C1": 1.932e-13, "VAL_C2": 3.024e-13, "VAL_C3": 1.601e-13, "VAL_G1": 6.231e-06, "VAL_G2": 2.848e-06, "VAL_G3": 0.0001532, "VAL_G4": 3.508e-06, "VAL_R2": 90420.0, "VAL_R3": 980400.0}
+[2026-11-25 04:36:33 +  162.4s]   sim  87: Gain=76.7dB GBW=0.255MHz PM=-180.0 P=1.0uW FoM=2511.9 NCV=5.007  {"VAL_A1": 232.3, "VAL_A2": 10.68, "VAL_A3": 30.03, "VAL_A4": 85.36, "VAL_C1": 1.269e-13, "VAL_C2": 4.598e-13, "VAL_C3": 2.85e-13, "VAL_G1": 1.078e-06, "VAL_G2": 1.039e-06, "VAL_G3": 2.93e-06, "VAL_G4": 1.288e-06, "VAL_R2": 3260.0, "VAL_R3": 149700.0}
+[2026-11-25 04:36:33 +  162.4s]   sim  88: Gain=84.1dB GBW=0.582MHz PM=-180.0 P=2.6uW FoM=2253.1 NCV=4.452  {"VAL_A1": 230.3, "VAL_A2": 20.72, "VAL_A3": 50.58, "VAL_A4": 70.63, "VAL_C1": 1.218e-13, "VAL_C2": 2.251e-13, "VAL_C3": 3.504e-13, "VAL_G1": 1.723e-06, "VAL_G2": 3.59e-06, "VAL_G3": 3.612e-06, "VAL_G4": 7.286e-06, "VAL_R2": 6142.0, "VAL_R3": 30490.0}
+[2026-11-25 04:36:33 +  162.4s]   sim  89: Gain=83.5dB GBW=0.379MHz PM=-180.0 P=2.3uW FoM=1641.4 NCV=4.749  {"VAL_A1": 148.4, "VAL_A2": 13.31, "VAL_A3": 37.19, "VAL_A4": 144.6, "VAL_C1": 5.931e-13, "VAL_C2": 1.535e-13, "VAL_C3": 5.814e-13, "VAL_G1": 2.554e-06, "VAL_G2": 1.526e-06, "VAL_G3": 9.441e-06, "VAL_G4": 1.649e-06, "VAL_R2": 19380.0, "VAL_R3": 258300.0}
+[2026-11-25 04:36:33 +  162.4s]   sim  90: Gain=78.9dB GBW=0.913MHz PM=-180.0 P=3.4uW FoM=2657.5 NCV=4.345  {"VAL_A1": 225.5, "VAL_A2": 17.94, "VAL_A3": 53.1, "VAL_A4": 93.08, "VAL_C1": 1.171e-13, "VAL_C2": 1.234e-13, "VAL_C3": 4.144e-13, "VAL_G1": 6.26e-06, "VAL_G2": 3.663e-06, "VAL_G3": 2.036e-06, "VAL_G4": 6.754e-06, "VAL_R2": 2678.0, "VAL_R3": 97580.0}
+[2026-11-25 04:36:33 +  162.4s]   generation 8 done (0.23s Spectre for 10 candidates)
+[2026-11-25 04:36:33 +  162.5s]   sim  91: Gain=79.4dB GBW=0.348MHz PM=-180.0 P=1.5uW FoM=2364.7 NCV=4.841  {"VAL_A1": 293.9, "VAL_A2": 17.69, "VAL_A3": 46.47, "VAL_A4": 198.3, "VAL_C1": 1.488e-13, "VAL_C2": 1.338e-13, "VAL_C3": 1.772e-13, "VAL_G1": 1.045e-06, "VAL_G2": 1.933e-06, "VAL_G3": 1.647e-06, "VAL_G4": 4.664e-06, "VAL_R2": 60070.0, "VAL_R3": 361900.0}
+[2026-11-25 04:36:33 +  162.5s]   sim  92: Gain=96.5dB GBW=1.674MHz PM=-180.0 P=6.8uW FoM=2457.8 NCV=4.273  {"VAL_A1": 299.8, "VAL_A2": 10.41, "VAL_A3": 103.7, "VAL_A4": 97.17, "VAL_C1": 1.215e-13, "VAL_C2": 3.039e-13, "VAL_C3": 1e-13, "VAL_G1": 9.149e-06, "VAL_G2": 1.31e-06, "VAL_G3": 2.81e-05, "VAL_G4": 7.729e-06, "VAL_R2": 470900.0, "VAL_R3": 988000.0}
+[2026-11-25 04:36:33 +  162.5s]   sim  93: Gain=82.1dB GBW=2.005MHz PM=-180.0 P=6.1uW FoM=3263.5 NCV=4.307  {"VAL_A1": 159.3, "VAL_A2": 12.06, "VAL_A3": 87.3, "VAL_A4": 130.4, "VAL_C1": 1.001e-13, "VAL_C2": 1.009e-13, "VAL_C3": 1.423e-13, "VAL_G1": 1.223e-05, "VAL_G2": 4.8e-06, "VAL_G3": 6.77e-06, "VAL_G4": 1.037e-05, "VAL_R2": 38930.0, "VAL_R3": 184700.0}
+[2026-11-25 04:36:33 +  162.5s]   sim  94: Gain=94.8dB GBW=2.992MHz PM=-180.0 P=14.3uW FoM=2095.6 NCV=4.273  {"VAL_A1": 270.1, "VAL_A2": 23.63, "VAL_A3": 80.75, "VAL_A4": 136.3, "VAL_C1": 1.02e-13, "VAL_C2": 1.109e-13, "VAL_C3": 1.61e-13, "VAL_G1": 4.021e-05, "VAL_G2": 4.001e-06, "VAL_G3": 1.016e-05, "VAL_G4": 2.038e-05, "VAL_R2": 6392.0, "VAL_R3": 83890.0}
+[2026-11-25 04:36:33 +  162.5s]   sim  95: Gain=93.1dB GBW=1.959MHz PM=-180.0 P=9.4uW FoM=2082.5 NCV=4.273  {"VAL_A1": 141.2, "VAL_A2": 14.92, "VAL_A3": 142.6, "VAL_A4": 209.3, "VAL_C1": 3.547e-13, "VAL_C2": 1.34e-13, "VAL_C3": 1.376e-13, "VAL_G1": 1.974e-05, "VAL_G2": 3.203e-06, "VAL_G3": 2.554e-05, "VAL_G4": 6.972e-06, "VAL_R2": 55650.0, "VAL_R3": 213800.0}
+[2026-11-25 04:36:33 +  162.5s]   sim  96: Gain=98.6dB GBW=1.535MHz PM=-180.0 P=6.4uW FoM=2398.8 NCV=4.273  {"VAL_A1": 201.4, "VAL_A2": 13.84, "VAL_A3": 148.1, "VAL_A4": 197.9, "VAL_C1": 1.005e-13, "VAL_C2": 1.042e-13, "VAL_C3": 1.006e-13, "VAL_G1": 2.277e-06, "VAL_G2": 2.53e-06, "VAL_G3": 3.889e-05, "VAL_G4": 4.812e-06, "VAL_R2": 10370.0, "VAL_R3": 302400.0}
+[2026-11-25 04:36:33 +  162.5s]   sim  97: Gain=95.9dB GBW=1.224MHz PM=72.8 P=15.1uW FoM=811.4 NCV=0.000  {"VAL_A1": 258.2, "VAL_A2": 10.16, "VAL_A3": 68.67, "VAL_A4": 113.0, "VAL_C1": 2.875e-13, "VAL_C2": 1.251e-13, "VAL_C3": 1.739e-13, "VAL_G1": 2.012e-06, "VAL_G2": 3.919e-05, "VAL_G3": 3.758e-05, "VAL_G4": 5.704e-06, "VAL_R2": 21090.0, "VAL_R3": 255500.0}
+[2026-11-25 04:36:33 +  162.5s]   sim  98: Gain=76.1dB GBW=0.488MHz PM=-180.0 P=2.4uW FoM=2008.9 NCV=4.680  {"VAL_A1": 155.1, "VAL_A2": 10.15, "VAL_A3": 46.54, "VAL_A4": 178.1, "VAL_C1": 4.465e-13, "VAL_C2": 1.274e-13, "VAL_C3": 1.879e-13, "VAL_G1": 6.177e-06, "VAL_G2": 1.06e-06, "VAL_G3": 4.311e-06, "VAL_G4": 1.466e-06, "VAL_R2": 11340.0, "VAL_R3": 159600.0}
+[2026-11-25 04:36:33 +  162.5s]   sim  99: Gain=104.5dB GBW=2.474MHz PM=-180.0 P=24.8uW FoM=999.1 NCV=4.273  {"VAL_A1": 264.6, "VAL_A2": 20.12, "VAL_A3": 38.79, "VAL_A4": 102.4, "VAL_C1": 1.651e-13, "VAL_C2": 1.004e-13, "VAL_C3": 2.686e-13, "VAL_G1": 9.194e-06, "VAL_G2": 1.506e-06, "VAL_G3": 0.0001761, "VAL_G4": 8.855e-06, "VAL_R2": 45780.0, "VAL_R3": 24770.0}
+[2026-11-25 04:36:33 +  162.5s]   sim 100: Gain=91.0dB GBW=1.447MHz PM=28.2 P=14.2uW FoM=1020.1 NCV=0.488  {"VAL_A1": 287.6, "VAL_A2": 10.87, "VAL_A3": 57.88, "VAL_A4": 177.8, "VAL_C1": 1.051e-13, "VAL_C2": 1.039e-13, "VAL_C3": 1.233e-13, "VAL_G1": 1.17e-06, "VAL_G2": 3.966e-05, "VAL_G3": 1.329e-05, "VAL_G4": 2.323e-05, "VAL_R2": 56590.0, "VAL_R3": 585600.0}
+[2026-11-25 04:36:33 +  162.5s]   generation 9 done (0.13s Spectre for 10 candidates)
+[2026-11-25 04:36:33 +  162.5s] Optimized design 3:
+{
+  "params": {
+    "VAL_A1": 258.23423542145457,
+    "VAL_A2": 10.163845489127093,
+    "VAL_A3": 68.66621890626118,
+    "VAL_A4": 112.97754465900142,
+    "VAL_C1": 2.8746020829880085e-13,
+    "VAL_C2": 1.2511314056755758e-13,
+    "VAL_C3": 1.7387028576158572e-13,
+    "VAL_G1": 2.0121314122755388e-06,
+    "VAL_G2": 3.918857885124646e-05,
+    "VAL_G3": 3.757624723844239e-05,
+    "VAL_G4": 5.704417429862481e-06,
+    "VAL_R2": 21087.99836803671,
+    "VAL_R3": 255497.41379480445
+  },
+  "metrics": {
+    "gain_dB": 95.93845717727802,
+    "gbw_MHz": 1.223755150622451,
+    "pm_deg": 72.84416506743224,
+    "n_unity_crossings": 1,
+    "cl_stable": true,
+    "power_uW": 15.081850223441863,
+    "noise_nV": 148.1796142820754,
+    "fom": 811.4091656475655,
+    "ncv": 0.0
+  }
+}
+[2026-11-25 04:36:33 +  162.5s] === Design decision ===
+[2026-11-25 04:36:38 +  167.8s] Decider Agent LLM call 1 (5.3s)
+[2026-11-25 04:36:38 +  167.8s] Decider Agent raw response:
+{"design_quality": "Design 3 (NMCF + RC(v2,vout) + RC(v2,0)) satisfies all constraints: Gain 95.94 dB > 85 dB, GBW 1.2238 MHz > 0.7 MHz, PM 72.84 deg > 55 deg, Power 15.08 uW < 50 uW. NCV = 0.0. FoM = 1.2238 * 10 / 0.0150819 = 811.41.", "design_comparison": "All designs (0, 1, 2, 3) have NCV = 0.0, so the ranking is by FoM: design 0 = 865.76, design 1 = 309.41, design 2 = 1102.57, design 3 = 811.41. Design 3 raises gain from 87.13 dB to 95.94 dB compared with design 2. However, it lowers GBW from 1.3081 to 1.2238 MHz and raises power from 11.86 to 15.08 uW, so its FoM drops by about 26%. Design 2 has the highest FoM and is the current best.", "current_best_design_id": 2, "backtracking": "Yes"}
+[2026-11-25 04:36:38 +  167.8s] Decider: current best design = 2 (NMCF + RC(v2,vout)), backtracking = True
+[2026-11-25 04:36:38 +  167.8s] === Final decision: design 2 (NMCF + RC(v2,vout)) success=True runtime=2.80 min ===
+[2026-11-25 04:36:38 +  168.0s] Post-check: unity-gain follower step (not counted in budget):
+{
+  "stable": true,
+  "final_mV": 9.999560014676565,
+  "tail_dev_mV": 0.0004399853234353379,
+  "sim_s": 0.15302038192749023
+}
+[2026-11-25 04:36:38 +  168.0s] LLM usage:
+{
+  "calls": 16,
+  "in_tok": 30880,
+  "out_tok": 14666,
+  "cost": 0.47597560000000005,
+  "retries": 0,
+  "llm_s": 159.56479239463806
+}
+[2026-11-25 04:36:38 +  168.0s] DONE

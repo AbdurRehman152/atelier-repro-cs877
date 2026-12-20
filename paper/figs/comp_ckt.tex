@@ -1,0 +1,85 @@
+\documentclass[border=2pt]{standalone}
+\usepackage{mathptmx}
+\usepackage[siunitx, americancurrents]{circuitikz}
+\ctikzset{tripoles/mos style/arrows, transistors/scale=0.62}
+\tikzset{lab/.style={font=\scriptsize}, net/.style={font=\scriptsize}}
+\newcommand{\dlabR}[2]{\node[lab, anchor=west] at ($($(#1.D)!0.5!(#1.S)$)+(0.07,0)$) {#2};}
+\newcommand{\dlabL}[2]{\node[lab, anchor=east] at ($($(#1.D)!0.5!(#1.S)$)+(-0.07,0)$) {#2};}
+\begin{document}
+\begin{circuitikz}[line width=0.5pt]
+% rows: PMOS 4.93 | input pair 3.43 | NMOS latch 3.41 | input 2.09 | tails 0.95 / 0.57
+\def\yt{4.6}\def\yb{0}\def\yP{4.107}
+\draw (-0.9,\yt) -- (14.1,\yt); \node[lab, anchor=south west] at (-0.9,\yt) {$V_{DD}$};
+\draw (-0.9,\yb) -- (14.1,\yb); \draw (6.6,\yb) node[ground]{};
+
+% ================= stage 1 (PMOS-input preamplifier) =================
+\node[pmos, nocircle] (M1) at (1.6,\yP) {};
+\draw (M1.S) -- (1.6,\yt); \draw (M1.G) -- ++(-0.15,0) node[anchor=east, net]{CK};
+\draw (M1.D) -- (1.6,3.35) node[circ]{};
+\node[pmos, nocircle] (M2a) at (0.65,2.857) {};
+\node[pmos, nocircle, xscale=-1] (M2b) at (2.55,2.857) {};
+\draw (M2a.S) |- (1.6,3.35) -| (M2b.S);
+\draw (M2a.G) -- ++(-0.15,0) node[anchor=east, net]{$V_{XP}$};
+\draw (M2b.G) -- ++(0.15,0) node[anchor=west, net]{$V_{XN}$};
+\node[nmos, nocircle] (M3a) at (0.65,0.493) {};
+\node[nmos, nocircle, xscale=-1] (M3b) at (2.55,0.493) {};
+\draw (M2a.D) -- (M3a.D); \draw (M2b.D) -- (M3b.D);
+\draw (M3a.S) -- (0.65,\yb); \draw (M3b.S) -- (2.55,\yb);
+\draw (M3a.G) -- ++(-0.15,0) node[anchor=east, net]{CK};
+\draw (M3b.G) -- ++(0.15,0) node[anchor=west, net]{CK};
+\draw (0.65,1.75) node[circ]{} -- ++(0.35,0) node[anchor=west, net]{D$_P$};
+\draw (2.55,1.4) node[circ]{} -- ++(-0.35,0) node[anchor=east, net]{D$_N$};
+
+% ================= stage 2 (latch) =================
+\def\xa{7.4}\def\xb{9.8}
+\node[pmos, nocircle, xscale=-1] (M7a) at (\xa,\yP) {};
+\node[pmos, nocircle] (M7b) at (\xb,\yP) {};
+\node[nmos, nocircle, xscale=-1] (M6a) at (\xa,2.80) {};
+\node[nmos, nocircle] (M6b) at (\xb,2.80) {};
+\node[nmos, nocircle] (M5a) at (\xa,1.707) {};
+\node[nmos, nocircle, xscale=-1] (M5b) at (\xb,1.707) {};
+\node[nmos, nocircle] (M4) at (8.6,0.721) {};
+\draw (M7a.S) -- (\xa,\yt); \draw (M7b.S) -- (\xb,\yt);
+\draw (M7a.D) -- (M6a.D); \draw (M7b.D) -- (M6b.D);
+\draw (M6a.S) -- (M5a.D); \draw (M6b.S) -- (M5b.D);
+\draw (M5a.S) |- (8.6,1.214) -| (M5b.S); \draw (8.6,1.214) node[circ]{} -- (M4.D);
+\draw (M4.S) -- (8.6,\yb);
+\draw (M4.G) -- ++(-0.15,0) node[anchor=east, net]{$\overline{\mathrm{CK}}$};
+\draw (M5a.G) -- ++(-0.15,0) node[anchor=east, net]{D$_P$};
+\draw (M5b.G) -- ++(0.15,0) node[anchor=west, net]{D$_N$};
+% cross-coupling: a-side gates to OUT_N, b-side gates to OUT_P
+\draw (M7a.G) -| (8.15,2.80) -- (M6a.G);
+\draw (M7b.G) -| (9.05,2.80) -- (M6b.G);
+\draw (8.15,3.53) node[circ]{} -- (\xb,3.53) node[circ]{};
+\draw (9.05,3.38) node[circ]{} -- (\xa,3.38) node[circ]{};
+\node[net, anchor=east] at (\xa-0.03,3.70) {OUT$_P$};
+\node[net, anchor=west] at (\xb+0.03,3.70) {OUT$_N$};
+
+% output and F-node reset PMOS
+\node[pmos, nocircle] (M8a) at (5.9,\yP) {};
+\node[pmos, nocircle, xscale=-1] (M8b) at (11.3,\yP) {};
+\node[pmos, nocircle] (M9a) at (4.05,\yP) {};
+\node[pmos, nocircle, xscale=-1] (M9b) at (13.15,\yP) {};
+\draw (M8a.G) -- ++(-0.12,0) node[anchor=south, net, inner sep=1pt]{$\overline{\mathrm{CK}}$};
+\draw (M9a.G) -- ++(-0.12,0) node[anchor=south, net, inner sep=1pt]{$\overline{\mathrm{CK}}$};
+\draw (M8b.G) -- ++(0.12,0) node[anchor=south, net, inner sep=1pt]{$\overline{\mathrm{CK}}$};
+\draw (M9b.G) -- ++(0.12,0) node[anchor=south, net, inner sep=1pt]{$\overline{\mathrm{CK}}$};
+\draw (M8a.D) |- (\xa,3.38);
+\draw (M8b.D) |- (\xb,3.53);
+\draw (M9a.D) |- (\xa,2.25) node[circ]{};
+\draw (M9b.D) |- (\xb,2.25) node[circ]{};
+\node[net, anchor=east] at (\xa-0.03,2.12) {F$_P$};
+\node[net, anchor=west] at (\xb+0.03,2.12) {F$_N$};
+
+% device labels on the body side
+\dlabR{M1}{M$_1$}
+\dlabR{M2a}{M$_{2a}$} \dlabL{M2b}{M$_{2b}$}
+\dlabR{M3a}{M$_{3a}$} \dlabL{M3b}{M$_{3b}$}
+\dlabR{M4}{M$_4$}
+\dlabR{M5a}{M$_{5a}$} \dlabL{M5b}{M$_{5b}$}
+\dlabL{M6a}{M$_{6a}$} \dlabR{M6b}{M$_{6b}$}
+\dlabL{M7a}{M$_{7a}$} \dlabR{M7b}{M$_{7b}$}
+\dlabR{M8a}{M$_{8a}$} \dlabL{M8b}{M$_{8b}$}
+\dlabR{M9a}{M$_{9a}$} \dlabL{M9b}{M$_{9b}$}
+\end{circuitikz}
+\end{document}

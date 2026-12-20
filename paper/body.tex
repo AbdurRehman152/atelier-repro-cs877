@@ -1,0 +1,379 @@
+% ===================== RESULTS =====================
+\section{Results}
+\label{sec:results}
+This section evaluates agentic AI as an analog designer working in Cadence Virtuoso. A single general-purpose agent, Claude Code, is evaluated at three levels of increasing scope. First, it is tested on the op-amp sizing benchmark of the multi-agent framework in~\cite{atelier}, so that its results can be compared with a published method. Second, the sized op-amp is carried to transistor level, layout and post-layout verification. Third, the agent designs a complete 10-bit SAR ADC, from a specification summary to a verified layout.
+
+\subsection{Experimental Setup}
+\label{sec:setup}
+All experiments use Claude Code with the Claude Opus~5.5 model. For transistor-level work, the agent operates a live Cadence Virtuoso session through virtuoso-bridge~\cite{vbridge}, which executes SKILL commands. It runs Spectre for simulation, PVS or Pegasus for DRC and LVS, and Quantus for RC extraction. For the sizing benchmark, the agent implemented the reference flow as a Python program. Its five roles (Selector, Analyzer, Sizer, Decider and Modifier) are prompts, and each role is answered by a separate call to the same model with a fresh context. A hand-written knowledge base supplies eight op-amp topologies and nine modification paths. The Sizer couples the model with a CMA-ES optimizer and an augmented-Lagrangian constraint handler~\cite{hansen}.
+
+The benchmark consists of the five op-amp specification sets S-1 to S-5. Each set is designed in two modes. In the 1-Mod mode the topology may be modified once, and in the 3-Mod mode up to three times. Each case is repeated with 10 seeds, which gives 100 runs. A run succeeds only when gain, gain-bandwidth product (GBW), phase margin (PM) and power all meet the specification. The figure of merit is $\mathrm{FoM}=\mathrm{GBW}\cdot C_L/P$ in MHz$\cdot$pF/mW.
+
+Table~\ref{tab:setup} lists the differences between the two setups. Two of them affect the absolute numbers. First, the behavioral stage model of the reference is not published. Therefore, each stage is modeled by its transconductance $g_m$ and intrinsic gain $A$, with output resistance $R_o=A/g_m$, input capacitance $C_{in}=g_m/(2\pi f_T)$ and power $P=k\,V_{DD}\,g_m/(g_m/I_D)$. Here, $f_T$ follows from $A$ through the channel length, $k$ is 2 for a differential stage and 1 otherwise, and $g_m/I_D=15$\,V$^{-1}$. Second, the stability check is not described. Hence, a closed-loop pole check of the unity-gain follower was used and validated against the Spectre \texttt{pz} analysis.
+
+\begin{table}[!t]
+\caption{Setup of the reference flow~\cite{atelier} and of this work ($\ast$: affects absolute numbers)}
+\label{tab:setup}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Item & \cite{atelier} & This work \\
+\midrule
+Agent & Five roles, GLM-4 & Five roles, Claude Opus 5.5 \\
+Knowledge base & Distilled, 12 papers & 8 topologies, 9 modifications \\
+Behavioral model$^\ast$ & Not published & $g_m$ stages, $g_m/I_D=15$ \\
+Stability check$^\ast$ & Bode PM & Closed-loop poles \\
+Process & SMIC 180\,nm & Generic 180\,nm, SKY130 \\
+Layout & In-house generator & Agent in Virtuoso \\
+Runs per case & 10 & 10 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Behavioral Sizing Benchmark}
+\label{sec:main}
+Table~\ref{tab:main} and Fig.~\ref{fig:succ} show that the success rate of the reference is reproduced in both modes. No specification set differs significantly (Fisher exact test, $p\geq0.47$), so no difference in either direction can be claimed from 50 runs per mode. The runtime is roughly halved in every case. However, the language model takes 96\% of it (Table~\ref{tab:cost}), so the speed-up reflects a faster model rather than a better algorithm.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figs/fig_success_runtime.pdf}
+\caption{Results of~\cite{atelier} and of this work on S-1 to S-5. (a), (b) Successful runs out of 10. (c), (d) Runtime per run, mean $\pm$ sd over 10 seeds.}
+\label{fig:succ}
+\end{figure*}
+
+\begin{table*}[!t]
+\caption{Op-amp benchmark: \cite{atelier} versus this work (10 seeds per case; $p$: Fisher exact test)}
+\label{tab:main}
+\centering
+\footnotesize
+\begin{tabular}{@{}llccc rr rr@{}}
+\toprule
+ & & \multicolumn{3}{c}{Success} & \multicolumn{2}{c}{FoM (MHz$\cdot$pF/mW)} & \multicolumn{2}{c}{Time (min)} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-7}\cmidrule(l){8-9}
+Mode & Spec & \cite{atelier} & This work & $p$ & \cite{atelier} & This work & \cite{atelier} & This work \\
+\midrule
+1-Mod & S-1 & 10 & 10 & 1.00 & 597.5 & $2166\pm1392$ & 3.03 & $1.54\pm0.12$ \\
+ & S-2 & 10 & 10 & 1.00 & 335.5 & $326\pm274$ & 3.05 & $1.56\pm0.12$ \\
+ & S-3 & 10 & 8 & 0.47 & 680.1 & $1125\pm712$ & 3.29 & $1.60\pm0.10$ \\
+ & S-4 & 8 & 10 & 0.47 & 650.6 & $1393\pm1429$ & 3.17 & $1.50\pm0.10$ \\
+ & S-5 & 8 & 6 & 0.63 & 21368 & $13729\pm11358$ & 3.39 & $1.71\pm0.11$ \\
+ & Total & 46 & 44 & 0.74 & & & & \\
+\midrule
+3-Mod & S-1 & 10 & 10 & 1.00 & 677.5 & $2680\pm2688$ & 5.94 & $2.97\pm0.23$ \\
+ & S-2 & 10 & 10 & 1.00 & 664.3 & $1488\pm672$ & 6.00 & $3.29\pm0.20$ \\
+ & S-3 & 10 & 10 & 1.00 & 830.2 & $2800\pm1653$ & 5.58 & $3.36\pm0.32$ \\
+ & S-4 & 10 & 10 & 1.00 & 850.9 & $4093\pm3340$ & 5.89 & $3.04\pm0.21$ \\
+ & S-5 & 10 & 9 & 1.00 & 24134 & $50765\pm33308$ & 6.82 & $3.88\pm0.44$ \\
+ & Total & 50 & 49 & 1.00 & & & & \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+No FoM improvement is claimed. The spread across seeds often exceeds a factor of ten (Fig.~\ref{fig:fom}), most gaps to the reference are within one standard deviation, and the FoM depends directly on the power model, which differs between the two setups (Section~\ref{sec:sens}).
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{figs/fig_fom_spread.pdf}
+\caption{FoM of every successful run (log scale) and the mean of this work and of~\cite{atelier}. (a) 1-Mod. (b) 3-Mod.}
+\label{fig:fom}
+\end{figure*}
+
+\subsubsection{Comparison With Other Methods}
+\label{sec:baselines}
+Recent LLM-based sizing methods have not released code that runs on this benchmark. Therefore, two of their strategies were implemented on the same specification sets, behavioral model and success test, with three seeds each. \emph{LLM-Direct} follows EEsizer~\cite{eesizer} and AnalogCoder~\cite{analogcoder}: the model proposes all parameter values from the last five designs, with up to 20 simulations and no optimizer. \emph{CMA-ES-Only} removes the model and runs the same optimizer on the fixed NMCF topology with the 1-Mod budget.
+
+\begin{table}[!t]
+\caption{Comparison of sizing methods on S-1 to S-5 (LD: LLM-Direct; CO: CMA-ES-Only; 1-Mod and 3-Mod: this work)}
+\label{tab:baselines}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}lccc@{\hspace{10pt}}rrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Success} & \multicolumn{3}{c}{Mean FoM} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Spec & LD & CO & 1-Mod & LD & CO & 1-Mod \\
+\midrule
+S-1 & 3/3 & 3/3 & 10/10 & 278 & 395 & 2166 \\
+S-2 & 3/3 & 2/3 & 10/10 & 203 & 85 & 326 \\
+S-3 & 3/3 & 1/3 & 8/10 & 332 & 474 & 1125 \\
+S-4 & 3/3 & 2/3 & 10/10 & 238 & 575 & 1393 \\
+S-5 & 3/3 & 2/3 & 6/10 & 5324 & 12096 & 13729 \\
+Total & 15/15 & 10/15 & 44/50 & & & \\
+\bottomrule
+\end{tabular}
+
+\vspace{4pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Method & Sims & Calls & Tokens (k) & US\$ & Time (min) \\
+\midrule
+LLM-Direct & 1.3 & 3.3 & 16.0 & 0.17 & $1.05\pm0.88$ \\
+CMA-ES-Only & 200 & 0 & 0 & 0 & $0.06\pm0.00$ \\
+1-Mod & 200 & 8.2 & 23.9 & 0.25 & $1.58\pm0.13$ \\
+3-Mod & 400 & 16.5 & 49.5 & 0.54 & $3.31\pm0.43$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:baselines} shows that the two parts of the flow do different jobs. LLM-Direct reached a feasible design in every run, usually with its first proposal, and more cheaply than a 1-Mod run. However, its designs are of much lower quality. CMA-ES-Only, in contrast, failed more often, even on S-1 to S-4, where it used the same topology that the Selector chose (8 of 12 against 38 of 40, $p=0.021$). The only difference there is the starting point and the parameter ranges that the agent sets from the specification. Hence, the model places the search in the feasible region, and the optimizer raises the quality inside it.
+
+\subsubsection{Cost}
+\label{sec:cost}
+Table~\ref{tab:cost} gives the cost of one run at the public API price. The simulations take only seconds, because the candidates of one CMA-ES generation share one Spectre call. Therefore, the cost and the runtime are set almost entirely by the model calls. The 3-Mod mode doubles this cost and, in return, turns five more of the 50 runs into a feasible design.
+
+\begin{table}[!t]
+\caption{Cost per op-amp run (mean $\pm$ sd, 50 runs per mode)}
+\label{tab:cost}
+\centering
+\footnotesize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & 1-Mod & 3-Mod \\
+\midrule
+Model calls & $8.2\pm0.5$ & $16.5\pm0.7$ \\
+Input tokens (k) & $15.4\pm1.3$ & $32.9\pm2.6$ \\
+Output tokens (k) & $8.5\pm0.8$ & $16.6\pm1.3$ \\
+Cost (US\$) & $0.25\pm0.03$ & $0.54\pm0.05$ \\
+Simulations & 200 & 400 \\
+Model time (min) & $1.51\pm0.13$ & $3.19\pm0.43$ \\
+Simulation time (s) & $4.0\pm2.1$ & $7.3\pm0.7$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Transistor Level and Layout}
+\label{sec:tx}
+The best 3-Mod design for S-4 was carried to transistor level. The agent drew the schematic, generated the layout and ran DRC, LVS and RC extraction in Virtuoso, with no manual edits. The circuit (Fig.~\ref{fig:opamp}, Table~\ref{tab:sizing}) is NMCF with two RC compensation branches, which is also the structure of the best S-4 design in~\cite{atelier}. Its nulling resistors are long triode NMOS devices, and its layout uses unit devices, guard rings, dummies and a common-centroid input pair. Each tool step took seconds: 13\,s for the schematic, 6\,s for the layout and under 1\,s each for DRC and LVS.
+
+The agent works in Virtuoso the way a designer works, but through code instead of the mouse. For each step, it writes a short SKILL script that the bridge executes in the open session. A script creates the cellview, places the devices, sets their parameters and draws the wires, and the agent then runs the schematic check and reads its report. Simulation follows the same pattern: the agent writes the Spectre setup, starts the run and parses the results itself, so no result is copied by hand. The layout is built in the same way from parameterized cells, and the DRC, LVS and extraction reports are read back as text. When a check reports an error, the agent reads the message, changes its script and runs the step again. As a result, every design is a sequence of scripts that can be inspected and replayed, which makes the flow reproducible.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics{figs/opamp_ckt.pdf}
+\caption{Transistor-level S-4 op-amp designed by the agent.}
+\label{fig:opamp}
+\end{figure*}
+
+\begin{table}[!t]
+\caption{S-4 op-amp at transistor level: \cite{atelier} (SMIC 180\,nm, nominal corner) and this work (180\,nm, NN corner)}
+\label{tab:tx}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+ & Gain & GBW & PM & $P$ & Offset & Noise & FoM \\
+ & (dB) & (MHz) & ($^\circ$) & ($\mu$W) & ($\mu$V) & (nV/$\sqrt{\mathrm{Hz}}$) & \\
+\midrule
+Spec & $>$85 & $>$0.7 & $>$55 & $<$50 & $<$3000 & $<$500 & -- \\
+\cite{atelier}, sch. & 102.3 & 7.57 & 66.5 & 36.5 & 95.1 & 146.3 & 2076 \\
+\cite{atelier}, post & 103.4 & 7.51 & 64.2 & 39.0 & 58.2 & 146.3 & 1929 \\
+This work, sch. & 94.6 & 0.81 & 87.2 & 8.46 & 240.3 & 315.9 & 960 \\
+This work, post & 94.6 & 0.81 & 85.7 & 8.46 & 240.5 & 315.9 & 959 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!t]
+\caption{Sizing of the S-4 op-amp}
+\label{tab:sizing}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llcc@{}}
+\toprule
+Function & Device & $W_u\times m$ ($\mu$m) & $L$ ($\mu$m) \\
+\midrule
+Input pair & M1, M2 & $1.0\times2$ & 0.99 \\
+Tail source & M0 & $1.0\times1$ & 1.00 \\
+Stage-1 load & M3, M4 & $1.0\times1$ & 1.37 \\
+Stage 2 & M5 / M8 & $1.0\times1$ & 1.37 / 0.55 \\
+Stage-2 load & M6, M7 & $1.0\times1$ & 0.19 \\
+Stage 3 & M9 & $1.0\times1$ & 0.35 \\
+Feedforward & M10 & $1.0\times3$ & 1.37 \\
+Output bias & M12 & $1.0\times3$ & 1.00 \\
+Bias & MB0--1 / MB2 & $1.0\times1$ & 0.55 / 1.00 \\
+Nulling $R_1$ & MR & $0.6\times1$ & 2.45 \\
+Nulling $R_2$ & MS (3 in series) & $0.6\times1$ & 8.63 \\
+\midrule
+\multicolumn{4}{@{}p{0.95\columnwidth}@{}}{$C_1=0.886$\,pF, $C_2=2.015$\,pF (MIM); $R_1\approx19.4$\,k$\Omega$, $R_2\approx206$\,k$\Omega$; $I_{\mathrm{ref}}=0.44$\,$\mu$A} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The design meets every S-4 specification at all five corners, before and after layout (Table~\ref{tab:tx}). Its FoM is lower than in~\cite{atelier} because it was sized for the worst of five corners, whereas the reference reports the nominal corner only. A nominal-only sizing in this flow reached a FoM of 4873, but it was unstable at the SF and FS corners. Therefore, the lower FoM is the price of corner robustness.
+
+\subsection{Beyond the Benchmark: A Complete 10-bit SAR ADC}
+\label{sec:adc}
+A design team needs complete blocks rather than single amplifiers. Therefore, the agent was given a specification summary for a 10-bit, 1-MS/s SAR ADC in SkyWater 130\,nm (SKY130), with the asynchronous, monotonic-switching architecture of~\cite{liu2010} to follow. The agent sized every block, drew the schematics, generated the layout and ran the verification. No device was edited by hand, and human input was limited to nine groups of short messages, such as a request for a common-centroid input pair or a power ring.
+
+The converter is fully differential, with top-plate sampling through bootstrapped switches and a 512-unit MIM array on each side. Because downward switching lowers the common mode toward ground, the comparator is a double-tail circuit with a PMOS input pair and an NMOS latch (Fig.~\ref{fig:comp}). The comparator's ready signal clocks the SAR logic, so only the external sampling clock is needed, and the input is tracked for 93\% of each period.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.8\textwidth]{figs/comp_ckt.pdf}
+\caption{Double-tail comparator of the 10-bit SAR ADC.}
+\label{fig:comp}
+\end{figure*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figs/fig_sky_layout.pdf}
+\caption{Layout of the 10-bit SAR ADC in SKY130.}
+\label{fig:skylay}
+\end{figure}
+
+\begin{table}[!t]
+\caption{Specification summary of the 10-bit SAR ADC (SKY130)}
+\label{tab:adc}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}llll@{}}
+\toprule
+Architecture & Asynchronous & Power & 31.4\,$\mu$W \\
+Switching & Monotonic & SNDR$^\ast$ & 58.4\,dB \\
+Comparator & Double tail & SFDR & 72.8\,dB \\
+CDAC & $2\times512\times5.47$\,fF & ENOB$^\ast$ & 9.44\,bit \\
+Devices & 1276 MOS, 1226 MIM & DNL / INL$^\ast$ & 0.46 / 0.71\,LSB \\
+Sampling rate & 1\,MS/s & FoM$^\ast$ & 45.2\,fJ/step \\
+Supply & 1.8\,V & Area & 0.0246\,mm$^2$ \\
+DRC / LVS & Clean / match & Design time & 26.5\,h \\
+\bottomrule
+\multicolumn{4}{@{}p{\columnwidth}@{}}{$^\ast$With capacitor mismatch and comparator noise (60 Monte-Carlo runs).}
+\end{tabular*}
+\end{table}
+
+Fig.~\ref{fig:skylay} shows the layout, with the capacitor arrays at the top, the switches, drivers and comparator in the middle, and the SAR logic at the bottom. Table~\ref{tab:adc} summarizes the performance. Extracting the comparator and both capacitor arrays changes the SNDR by less than 0.1\,dB, so the layout preserves the schematic performance. About 7.5\,h of the 26.5-h design time were simulation and verification runs, and the work ran under a flat-rate Claude subscription.
+
+\subsection{Analysis}
+\label{sec:analysis}
+
+\subsubsection{Difficulty of the Specification Sets}
+All failures occur in S-3 and S-5 (Table~\ref{tab:main}), and the Selector explains most of this pattern. It chose NMCF in all 80 runs of S-1 to S-4 and DFCFC in all 20 runs of S-5, so the first decision depended only on the specification and never on the seed. NMCF then succeeded in 78 of 80 runs, but DFCFC in only 15 of 20. As a result, the extra modifications of the 3-Mod mode help mainly in S-5. Over all sets, their gain is not significant at 10 seeds per case ($p=0.11$).
+
+Backtracking is a regular part of the flow, not a rare safety net. In 35 of the 50 3-Mod runs, the Decider rejected at least one change and returned to an earlier design. Fig.~\ref{fig:traj} shows a typical case. Each of the first two modifications raised the FoM, while the third met the specification with a lower FoM, so the Decider kept the second design.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.85\textwidth]{figs/fig_trajectory.pdf}
+\caption{Topology trajectory of the best 3-Mod run for S-4 (FoM in MHz$\cdot$pF/mW).}
+\label{fig:traj}
+\end{figure*}
+
+\subsubsection{Failure Cases}
+The seven failures fall into two groups (Table~\ref{tab:fail}). Four are near misses, where the search reached the edge of the feasible region and the budget ended. The other three, all S-5 with DFCFC, miss widely, which points to the topology rather than the optimizer. In one of them, the follower was also unstable, which the pole check caught but a Bode plot alone would have missed. Moreover, one S-3 design passed the pole check but failed a transient settling test, so the strict 3-Mod count is 48 rather than 49.
+
+\begin{table}[!t]
+\caption{Failed runs (NCV: normalized constraint violation)}
+\label{tab:fail}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lllcl@{}}
+\toprule
+Spec & Mode & Final topology & NCV & Violation \\
+\midrule
+S-5 & 1-Mod & DFCFC + RC & 0.001 & Gain 84.9\,dB \\
+S-3 & 1-Mod & NMCF & 0.011 & GBW 4.95\,MHz \\
+S-3 & 1-Mod & NMCF + RC & 0.027 & $P$ 257\,$\mu$W \\
+S-5 & 3-Mod & DFCFC, 3 changes & 0.067 & PM 51.3$^\circ$ \\
+S-5 & 1-Mod & DFCFC & 0.189 & Gain, PM \\
+S-5 & 1-Mod & DFCFC & 0.413 & $P$ 353\,$\mu$W \\
+S-5 & 1-Mod & DFCFC + RC & 0.576 & GBW, unstable \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Sensitivity to the Behavioral Power Model}
+\label{sec:sens}
+Since the power model is the main unknown, the final design of every run was re-scored with $g_m/I_D$ between 10 and 20\,V$^{-1}$ (Fig.~\ref{fig:sens}). Over this range, the FoM ratio to the reference changes by about a factor of two, so it carries little information. The success rate of the 3-Mod mode stays almost constant, because its designs leave margin to the power limit. The 1-Mod mode, in contrast, loses a third of its successes at 10\,V$^{-1}$. Hence, only the 3-Mod success rate is robust to the unknown model.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.75\textwidth]{figs/fig_gmid_sensitivity.pdf}
+\caption{Re-scoring of all final designs for different $g_m/I_D$ in the power model. (a) Successful runs out of 50. (b) Mean FoM relative to~\cite{atelier}. Dotted line: value used elsewhere.}
+\label{fig:sens}
+\end{figure*}
+
+\subsubsection{From Schematic to Layout}
+\label{sec:layout}
+The step from schematic to layout was the largest source of failure. The first S-4 design passed all five corners in the schematic, but after layout only two corners met the PM specification (Fig.~\ref{fig:pm}(a)). Removing the extracted parasitics one net at a time traced the cause to 16\,fF of wiring on the second-stage output, where the compensation capacitor was only 90\,fF. The design was then re-sized with 1.5 times the extracted node capacitance, and after re-layout all five corners pass (Fig.~\ref{fig:pm}(b)). This robustness costs 31\% of the FoM, mainly through a lower GBW.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.85\textwidth]{figs/fig_postlayout_pm.pdf}
+\caption{Phase margin of the S-4 op-amp at five corners, schematic and post-layout (dashed: 55$^\circ$ specification). (a) Without layout feedback. (b) With layout-in-the-loop re-sizing.}
+\label{fig:pm}
+\end{figure*}
+
+The comparator shows the same effect. Its benchmark is set for 40\,nm, so the 180-nm results in Table~\ref{tab:comp} reflect a technology limit rather than the agent. After layout, the first comparator also made wrong decisions, because 15--18\,fF of wiring on its internal nodes was too much for the minimum-size reset switches. Three times wider switches fixed three of the five corners, while SS and SF still fail at 1\,GHz.
+
+\begin{table}[!t]
+\caption{StrongARM comparator, 10 runs (40-nm specification)}
+\label{tab:comp}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+ & Success & Delay (ps) & Power ($\mu$W) & Offset (mV) & Time (min) \\
+\midrule
+\cite{atelier} & 10/10 & 35.2$^\dagger$ & 84.9$^\dagger$ & 4.02$^\dagger$ & 16.93 \\
+This work & 0/10 & $169\pm16$ & $148\pm17$ & $8.1\pm1.1$ & $5.5\pm0.9$ \\
+\bottomrule
+\multicolumn{6}{@{}l}{$^\dagger$Best design reported in~\cite{atelier}.}
+\end{tabular}
+\end{table}
+
+\subsubsection{Driving the Tools Under an NDA}
+\label{sec:gateway}
+All results above use open process kits, because every prompt and tool reply is sent to a cloud model. A foundry kit under a non-disclosure agreement (NDA) cannot be used this way. Therefore, a gateway was built between the agent and Virtuoso, following the idea of SABLE~\cite{sable}. The agent runs as a separate Linux user with no access to the PDK. It can only call nine fixed gateway tools, such as \texttt{schematic\_build} and \texttt{simulate}, instead of raw SKILL. Devices appear only as aliases, inputs are checked against an allow-list, and replies are filtered for library names, model names and paths. As a result, the agent sees numbers and aliases but never a model file or a PDK netlist.
+
+Table~\ref{tab:gw} gives the reference point. Through the direct bridge, a fresh agent completed a five-transistor OTA in every session without human help. The gateway needs more steps for the same work, since each action passes a narrower tool and a reply filter, and its present version does not yet expose layout or verification.
+
+\begin{table}[!t]
+\caption{Agentic OTA design task through the direct bridge (3 sessions)}
+\label{tab:gw}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Access & Success & Time (s) & Tool calls & Refused & Human help & US\$ \\
+\midrule
+Direct bridge & 3/3 & $297\pm36$ & $36.0\pm7.5$ & 1 (total) & 0 & 1.71 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A local model was also tried as a way to keep data in the lab. SLIC~\cite{slic} is a 4B-parameter model trained by reinforcement learning for circuit sizing, with a reported pass rate of 87.1\% in distribution and 49.9\% on unseen topologies. It was hosted locally, but it could not take the place of the agent. SLIC returns relative update actions on a circuit description, such as shortening one transistor by 50\%. It does not call tools, write SKILL or operate Virtuoso, so it could not run the design flow.
+
+% ===================== DISCUSSION =====================
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Interpretation}
+The results suggest a clear division of labor. The language model finds the feasible region, and CMA-ES improves the design inside it. Topology choice then decides how hard the second step is. Where the Selector picks a structure that is easy to size, the optimizer almost always succeeds. Where the first choice is weak, as in S-5, success depends on whether the Modifier finds a better one. This also explains the wide FoM spread between seeds: the topology is fixed, but the optimizer ends at different local optima.
+
+The layout results point to a gap in the flow itself. Behavioral and schematic stages do not know where the wires will go, so a design that passes every schematic corner can still fail after layout. A parasitic that is small in absolute terms becomes decisive when it is a large fraction of a compensation or reset capacitance. Feeding the extracted capacitance back into sizing closed this gap for the op-amp. For the comparator, it was not enough, because the failure was in reset timing rather than a shifted pole. Finally, the SAR ADC shows that the same agent scales from a single amplifier to a mixed-signal block with more than 2500 devices.
+
+\subsection{Comparison With the Literature}
+The results agree with~\cite{atelier} that combining topology reasoning with numerical sizing solves almost all five op-amp tasks. However, the same success rate was reached here with a general-purpose model and a short hand-written knowledge base, instead of a knowledge base distilled from 12 papers. The likely reason is that current general models already hold the textbook knowledge such a base supplies. On analog design questions from Razavi's textbook, the best public models rose from 28.8\% to 98.3\% within 30 months~\cite{razavibench}. In addition, FoM values of behavioral-level studies cannot be compared unless the behavioral model is published.
+
+Among other recent methods, this work sits between pure LLM sizing and pure optimization. The LLM-Direct result agrees with EEsizer~\cite{eesizer}, which reports that general LLMs can size circuits without domain tuning. It also agrees with ADO-LLM~\cite{adollm}, where the model seeds a Bayesian optimizer. Most of these methods, however, stop at the schematic or the netlist. The post-layout failures found here show why layout should be part of the evaluation. SABLE~\cite{sable} addresses the NDA problem with a similar boundary layer. Finally, SLIC~\cite{slic} shows that a small local model can size circuits, but sizing alone does not make an agent that can run the design tools.
+
+\subsection{Contribution to Knowledge}
+This work adds four findings. First, a general-purpose agent with no circuit training can operate the complete industrial analog flow in Cadence Virtuoso, from schematic entry and sizing to layout, DRC, LVS, extraction and post-layout verification. This was shown on an op-amp, a comparator and a complete SAR ADC. Second, for behavioral sizing, a purpose-built multi-agent framework gives no measurable gain in success over a general agent, and the language model alone reaches feasibility. The value of such frameworks therefore lies in design quality, which the optimizer provides. Third, schematic verification, even across all corners, does not predict post-layout behavior. An agent loop becomes reliable only when RC extraction and post-layout simulation are part of it. Fourth, agentic design is now cheap and fast. A sizing run costs well under one dollar, and a complete 10-bit ADC went from a specification summary to a verified layout in about one day.
+
+\subsection{Limitations}
+\label{sec:limits}
+The main limitation is the process kit. Every prompt, schematic, netlist and simulation result is sent to a cloud model, so the method can be used directly only with open kits such as SKY130 and generic teaching kits. Commercial foundry kits are licensed under NDA, and their model files, device names and design rules may not leave the company. This affects the results in three ways. First, none of the designs here was made in the kits that industry uses for real products. Those kits have far larger DRC decks, layout-dependent effects and more complex devices, so the success of the agent there is still unproven. Second, the only compliant route found so far is the gateway, which hides the kit behind aliases and filtered replies. It makes the agent slower, since each step passes a narrower tool, and it does not yet cover layout, DRC or LVS, which is where the largest failures of this work appeared. Third, a local model would keep all data in-house, but the one available model built for circuit sizing cannot operate the tools. Until local models can drive Virtuoso, or foundries allow cloud models under agreement, the full flow shown here remains limited to open kits.
+
+Several further limitations should be kept in mind. The behavioral model and the 180-nm kit differ from those of the reference, so absolute FoM values are not comparable. The transistor-level results come from one op-amp, one comparator and one ADC, so they are case studies rather than statistics. The baselines used three seeds instead of ten and are implementations of the published strategies, not the original code. LLM-Direct also stops at its first feasible design, so its FoM understates what the method can reach. The ADC was verified at the typical corner, with mismatch and noise from a behavioral Monte-Carlo model. Finally, the gateway has been tested only against accidental access, not a deliberate attack.
+
+\subsection{Practical Implications}
+For a design team, three points follow. First, a general-purpose agent with a standard optimizer can already automate behavioral sizing of multistage op-amps at negligible cost. When only a feasible starting point is needed, the model alone is enough. Second, the agent should not stop at the schematic, because the largest failures appeared only after extraction. Third, foundry kits under NDA decide whether the method can be used on real products at all. Until small local models can use tools, a filtered gateway is the only practical route, and it must be extended to layout and verification before a design team can rely on it.

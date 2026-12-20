@@ -1,0 +1,100 @@
+\documentclass[border=2pt]{standalone}
+\usepackage{mathptmx}
+\usepackage[siunitx, americancurrents]{circuitikz}
+\ctikzset{tripoles/mos style/arrows, transistors/scale=0.78, resistors/scale=0.6, capacitors/scale=0.55, sources/scale=0.6}
+\tikzset{lab/.style={font=\scriptsize}, net/.style={font=\scriptsize}}
+% gate faces left: plain node; gate faces right: xscale=-1
+\begin{document}
+\begin{circuitikz}[line width=0.5pt]
+\def\yt{4.3}\def\yb{0}\def\yP{3.68}\def\yM{2.25}\def\yN{0.62}\def\yva{1.45}
+% rails
+\draw (-0.6,\yt) -- (12.1,\yt); \node[lab, anchor=south west] at (-0.6,\yt) {$V_{DD}$};
+\draw (-0.6,\yb) -- (12.1,\yb); \draw (6.3,\yb) node[ground]{};
+
+% ================= bias =================
+\draw (0,\yt) to[I, l_=\scriptsize$I_{\mathrm{ref}}$] (0,2.1);
+\node[nmos, nocircle, xscale=-1] (MB0) at (0,\yN) {};
+\node[nmos, nocircle] (MB1) at (1.35,\yN) {};
+\node[pmos, nocircle] (MB2) at (1.35,\yP) {};
+\draw (0,2.1) -- (MB0.D); \draw (MB0.S) -- (0,\yb); \draw (MB1.S) -- (1.35,\yb);
+\draw (MB0.G) -- (MB1.G);
+\coordinate (gb) at ($(MB0.G)!0.5!(MB1.G)$);
+\draw (0,1.45) node[circ]{} -| (gb) node[circ]{};                % MB0 diode
+\node[net, anchor=west] at (0.03,1.85) {$i_{\mathrm{bias}}$};
+\draw (MB2.S) -- (1.35,\yt); \draw (MB2.D) -- (MB1.D);
+\draw (MB2.G) -- ++(-0.2,0) |- (1.35,2.85) node[circ]{};         % MB2 diode -> vbp
+\node[net, anchor=west] at (1.37,1.25) {$v_{bp}$};
+
+% ================= stage 1 =================
+\node[pmos, nocircle] (M0) at (3.55,\yP) {};
+\draw (M0.S) -- (3.55,\yt);
+\draw (1.35,2.85) -- (2.55,2.85) |- (M0.G);
+\node[pmos, nocircle] (M1) at (2.9,\yM) {};
+\node[pmos, nocircle, xscale=-1] (M2) at (4.2,\yM) {};
+\draw (M0.D) -- (3.55,2.98) node[circ]{};
+\draw (M1.S) |- (3.55,2.98) -| (M2.S);
+\draw (M1.G) -- ++(-0.15,0) node[anchor=east, net]{$v_{\mathrm{inn}}$};
+\draw (M2.G) -- ++(0.15,0) node[anchor=west, net]{$v_{\mathrm{inp}}$};
+\node[nmos, nocircle, xscale=-1] (M3) at (2.9,\yN) {};
+\node[nmos, nocircle] (M4) at (4.2,\yN) {};
+\draw (M1.D) -- (M3.D); \draw (M2.D) -- (M4.D);
+\draw (M3.S) -- (2.9,\yb); \draw (M4.S) -- (4.2,\yb);
+\draw (M3.G) -- (M4.G);
+\coordinate (g34) at ($(M3.G)!0.5!(M4.G)$);
+\draw (2.9,1.3) node[circ]{} -| (g34) node[circ]{};               % M3 diode
+\node[net, anchor=east] at (2.88,1.6) {$x_1$};
+
+% ================= v1 bus =================
+\draw (4.2,\yva) node[circ]{} -- (9.4,\yva);
+\node[net, anchor=south west] at (4.22,\yva) {$v_1$};
+
+% ================= stage 2 =================
+\node[pmos, nocircle, xscale=-1] (M6) at (6.1,\yP) {};
+\node[pmos, nocircle] (M7) at (7.4,\yP) {};
+\draw (M6.S) -- (6.1,\yt); \draw (M7.S) -- (7.4,\yt);
+\draw (M6.G) -- (M7.G);
+\coordinate (g67) at ($(M6.G)!0.5!(M7.G)$);
+\draw (6.1,2.95) node[circ]{} -| (g67) node[circ]{};              % M6 diode
+\node[nmos, nocircle] (M5) at (6.1,\yN) {};
+\node[nmos, nocircle, xscale=-1] (M8) at (7.4,\yN) {};
+\draw (M6.D) -- (M5.D); \draw (M7.D) -- (M8.D);
+\draw (M5.S) -- (6.1,\yb); \draw (M8.S) -- (7.4,\yb);
+\draw (M5.G) -- ++(-0.15,0) |- (5.45,\yva) node[circ]{};
+\draw (M8.G) -- ++(0.15,0) node[anchor=west, net]{$i_{\mathrm{bias}}$};
+\node[net, anchor=east] at (6.08,1.85) {$x_2$};
+\node[net, anchor=west] at (7.42,2.72) {$v_2$};
+
+% ================= output stage =================
+\node[pmos, nocircle] (M9) at (10.1,\yP) {};
+\node[pmos, nocircle, xscale=-1] (M12) at (11.4,\yP) {};
+\draw (M9.S) -- (10.1,\yt); \draw (M12.S) -- (11.4,\yt);
+\draw (M12.G) -- ++(0.15,0) node[anchor=west, net]{$v_{bp}$};
+\draw (M9.D) |- (10.75,2.95) -| (M12.D); \draw (10.75,2.95) node[circ]{};
+\node[nmos, nocircle] (M10) at (10.75,\yN) {};
+\draw (10.75,2.95) -- (M10.D); \draw (M10.S) -- (10.75,\yb);
+\draw (M10.G) -- ++(-0.15,0) |- (9.4,\yva);                       % v1 -> M10
+\draw (7.4,3.0) node[circ]{} -- (9.4,3.0) |- (M9.G);              % v2 -> M9
+% compensation: R2-C2 (v2 -> vout), R1-C1 (v1 -> vout)
+\draw (7.4,2.4) node[circ]{} to[R, l=\scriptsize$R_2$] (8.8,2.4) to[C, l=\scriptsize$C_2$] (9.6,2.4) -- (10.75,2.4) node[circ]{};
+\draw (8.05,\yva) node[circ]{} |- (8.05,1.85) to[R, l=\scriptsize$R_1$] (9.3,1.85) -- (9.85,1.85) to[C, l_=\scriptsize$C_1$] (10.75,1.85) node[circ]{};
+% output and load
+\draw (10.75,2.65) node[circ]{} -- (12.1,2.65) node[anchor=west, net]{$v_{\mathrm{out}}$};
+\draw (11.8,2.65) node[circ]{} to[C, l=\scriptsize$C_L$] (11.8,\yb);
+% device labels on the body side
+\node[lab, anchor=east] at ($($(MB0.D)!0.5!(MB0.S)$)+(-0.07,0)$) {MB$_{0}$};
+\node[lab, anchor=west] at ($($(MB1.D)!0.5!(MB1.S)$)+(0.07,0)$) {MB$_{1}$};
+\node[lab, anchor=west] at ($($(MB2.D)!0.5!(MB2.S)$)+(0.07,0)$) {MB$_{2}$};
+\node[lab, anchor=west] at ($($(M0.D)!0.5!(M0.S)$)+(0.07,0)$) {M$_{0}$};
+\node[lab, anchor=west] at ($($(M1.D)!0.5!(M1.S)$)+(0.07,0)$) {M$_{1}$};
+\node[lab, anchor=east] at ($($(M2.D)!0.5!(M2.S)$)+(-0.07,0)$) {M$_{2}$};
+\node[lab, anchor=east] at ($($(M3.D)!0.5!(M3.S)$)+(-0.07,0)$) {M$_{3}$};
+\node[lab, anchor=west] at ($($(M4.D)!0.5!(M4.S)$)+(0.07,0)$) {M$_{4}$};
+\node[lab, anchor=east] at ($($(M6.D)!0.5!(M6.S)$)+(-0.07,0)$) {M$_{6}$};
+\node[lab, anchor=west] at ($($(M7.D)!0.5!(M7.S)$)+(0.07,0)$) {M$_{7}$};
+\node[lab, anchor=west] at ($($(M5.D)!0.5!(M5.S)$)+(0.07,0)$) {M$_{5}$};
+\node[lab, anchor=east] at ($($(M8.D)!0.5!(M8.S)$)+(-0.07,0)$) {M$_{8}$};
+\node[lab, anchor=west] at ($($(M9.D)!0.5!(M9.S)$)+(0.07,0)$) {M$_{9}$};
+\node[lab, anchor=east] at ($($(M12.D)!0.5!(M12.S)$)+(-0.07,0)$) {M$_{12}$};
+\node[lab, anchor=west] at ($($(M10.D)!0.5!(M10.S)$)+(0.07,0)$) {M$_{10}$};
+\end{circuitikz}
+\end{document}

@@ -1,0 +1,26 @@
+{
+  "_about": "Comparator knowledge base for the Atelier re-implementation, written by Claude (Opus 5.5) from general dynamic-comparator literature (Razavi StrongARM 2015 SSC magazine; Schinkel ISSCC 2007 double-tail; Babayan-Mashhadi TVLSI 2014; Miyahara A-SSCC 2008). Not the authors' knowledge base.",
+
+  "topology_selection": {
+    "StrongARM": "StrongARM latch: clocked NMOS tail M0 (gate clk), NMOS input pair M1/M2 (gates inp/inn) on the tail, cross-coupled NMOS M3/M4 stacked on the input-pair drains, cross-coupled PMOS M5/M6 to vdd, and PMOS reset switches (gate clk) on both outputs and both input-pair drain nodes. Single stage, only one clock phase, zero static power, fast; delay and power are a good compromise; offset dominated by input pair and NMOS latch pair. Best power-delay product for high-speed, energy-constrained comparators.",
+    "DoubleTail": "Double-tail dynamic comparator (Schinkel): first stage = clocked NMOS tail (clk) + NMOS input pair with PMOS reset (gate clk) at the two integration nodes fn/fp; second stage = cross-coupled inverter latch with its own clocked PMOS tail driven by clkb (inverted clock) and NMOS input transistors driven by fn/fp. Needs an internal inverter to generate clkb. Lower kickback, works at low supply, separate tuning of integration and latch; more transistors and an extra clock phase cost power.",
+    "PreampLatch": "Static or dynamic preamplifier (differential pair with resistive/diode loads) followed by a StrongARM latch. Lowest offset and kickback but static preamplifier power; poor power-delay product at 1 GHz.",
+    "ModifiedDoubleTail": "Double-tail comparator with extra cross-coupled control transistors in the first stage (Babayan-Mashhadi) to speed up the latch; fastest of the double-tail family, highest transistor count and clock load."
+  },
+
+  "netlist_generation": {
+    "format": "One transistor per line: name (drain gate source bulk) nmos1|pmos1 w=VAL_Wx l=VAL_Lx . Only nmos1 and pmos1 are allowed (gpdk180, 1.8 V). NMOS bulk = vss, PMOS bulk = vdd.",
+    "ports": "The comparator is a subcircuit with ports clk inp inn outp outn vdd vss (do not write the subckt/ends lines, sources or loads; the testbench adds them). Internal node names are free (letters/digits/underscore).",
+    "clock": "clk high (1.8 V) = evaluation/regeneration, clk low = reset. During reset outp and outn must be equal (both precharged high or both low).",
+    "polarity": "When inp > inn the comparator must finish with outp high and outn low.",
+    "clkb": "If an inverted clock is needed, build an inverter from clk inside the netlist (e.g. MPi (clkb clk vdd vdd) pmos1, MNi (clkb clk vss vss) nmos1) and size it too.",
+    "matching": "Symmetric devices (left/right halves) must share the same VAL_ placeholders so the circuit stays symmetric."
+  },
+
+  "design_specific_knowledge": {
+    "W": "Transistor width VAL_W*: 0.4 um to 20 um (write e.g. w=VAL_W1, the framework substitutes metres).",
+    "L": "Transistor length VAL_L*: 0.18 um to 1 um.",
+    "testbench": "VDD 1.8 V, CLK 1 GHz (50 % duty, 20 ps edges), input common mode 0.9 V, 5 fF load on each output. Delay = CLK 50 % to |outp-outn| = 0.9 V at a 10 mV differential input. Power = average supply power. Offset = 1-sigma input-referred offset from Monte Carlo with Pelgrom mismatch A_VT = 5 mV*um.",
+    "physics": "Power ~ (switched capacitance) * VDD^2 * f; at 1 GHz and 1.8 V, 100 uW allows only ~30 fF of switched capacitance in total. Offset ~ A_VT/sqrt(W*L) of the input pair. Regeneration time constant ~ C_out/gm_latch."
+  }
+}

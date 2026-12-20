@@ -1,0 +1,119 @@
+{
+  "_about": "Knowledge base for the Atelier re-implementation. Written by Claude (Opus 5.5) from the paper's description (Sec. III-A, Table II) and standard multistage-opamp compensation literature (Leung & Mok 2001 review; Eschauzier & Huijsing; Leung DFCFC 2000; Peng & Sansen). It is NOT the authors' knowledge base (which was not released). Topology names follow the paper where the structure can be expressed with fixed stage polarities (S1 -, S2 +, S3 -); NGRNMC and RNMC need a reversed second-stage polarity and are replaced by NMCNR and IAC variants.",
+  "conventions": {
+    "nodes": "vin = differential input (single node, input-referred), v1 = 1st-stage output, v2 = 2nd-stage output, vout = output, 0 = ground (AC ground). Extra internal nodes: x<k> (inside an RC path), vd (inside a DFC block).",
+    "main_stages": "Every topology contains the three main stages: S1 vin->v1 inverting (-), S2 v1->v2 non-inverting (+), S3 v2->vout inverting (-). Overall DC gain is positive. The load RL=1MOhm and CL are attached at vout by the testbench.",
+    "path_types": {
+      "C(a,b)": "capacitor between nodes a and b",
+      "RC(a,b)": "resistor in series with capacitor between nodes a and b (internal node x<k>)",
+      "GM(a->b,s)": "extra amplifier stage (VCCS with its own output resistance and parasitic capacitance) from node a to node b with polarity s",
+      "DFC(v2)": "damping-factor-control block: non-inverting stage v2->vd plus capacitor between vd and v2",
+      "RC(v2,0)": "series resistor-capacitor from v2 to ground"
+    }
+  },
+  "topology_selection": {
+    "NMC": {
+      "structure": [
+        "C(v1,vout)",
+        "C(v2,vout)"
+      ],
+      "description": "Nested Miller compensation: capacitor C1 between v1 and vout and capacitor C2 between v2 and vout. Robust and simple. Excellent gain, but poor power efficiency: needs gm3 >> gm1 and large C1, so GBW is moderate. Good with small CL, poor with large CL."
+    },
+    "NMCNR": {
+      "structure": [
+        "RC(v1,vout)",
+        "C(v2,vout)"
+      ],
+      "description": "NMC with nulling resistor in the outer Miller path. The resistor moves the right-half-plane zero into the left half plane and improves PM, allowing a smaller C1 and higher GBW than NMC at the same power. Good for small-to-medium CL, high gain."
+    },
+    "NMCF": {
+      "structure": [
+        "C(v1,vout)",
+        "C(v2,vout)",
+        "GM(v1->vout,-)"
+      ],
+      "description": "NMC with feedforward transconductance from v1 to vout (push-pull output). The feedforward stage creates a left-half-plane zero and removes the RHP zero, giving better GBW and PM per unit power than NMC. Excellent low-power operation with good GBW and PM at small CL."
+    },
+    "MNMC": {
+      "structure": [
+        "C(v1,vout)",
+        "C(v2,vout)",
+        "GM(vin->v2,-)"
+      ],
+      "description": "Multipath NMC: an extra input stage from vin to v2 bypasses the first stage at high frequency and cancels a pole with a zero, increasing GBW. Costs extra input-stage power. Medium CL, medium-to-high GBW."
+    },
+    "NGCC": {
+      "structure": [
+        "C(v1,vout)",
+        "C(v2,vout)",
+        "GM(vin->vout,+)",
+        "GM(v1->vout,-)"
+      ],
+      "description": "Nested Gm-C compensation: NMC plus feedforward stages from vin to vout and from v1 to vout. Removes RHP zeros, gives push-pull output and good slew. Highest power of the NMC family; good GBW, PM robust. Suitable when power budget is generous and GBW must be high."
+    },
+    "IAC": {
+      "structure": [
+        "C(v1,vout)",
+        "RC(v2,0)"
+      ],
+      "description": "Impedance-adapting compensation: a single outer Miller capacitor plus a series RC from v2 to ground that lowers the impedance of v2 at high frequency, pushing the non-dominant poles out without an inner Miller capacitor. Very power-efficient, good for large CL and low power; gain unaffected."
+    },
+    "DFCFC1": {
+      "structure": [
+        "C(v1,vout)",
+        "DFC(v2)",
+        "GM(v1->vout,-)"
+      ],
+      "description": "Damping-factor-control frequency compensation: outer Miller capacitor, DFC block at v2 to control the damping of the non-dominant complex poles, and feedforward stage v1->vout. No inner Miller capacitor, so the output stage is not loaded: very good for large CL with low power, high GBW-power efficiency."
+    },
+    "DFCFC2": {
+      "structure": [
+        "C(v1,vout)",
+        "DFC(v2)",
+        "GM(vin->vout,+)"
+      ],
+      "description": "DFCFC variant with feedforward directly from vin to vout. Best for ultra-large CL (hundreds of pF to nF) where the output stage must be fast; slightly higher power than DFCFC1, robust PM."
+    }
+  },
+  "topology_modification": {
+    "C(v1,vout)": "Outer Miller capacitor. Sets the dominant pole: larger C lowers GBW, improves PM. No effect on Gain or Power.",
+    "RC(v1,vout)": "Series resistor and capacitor between v1 and vout: the resistor moves the RHP zero to the LHP (or cancels a pole). Increases GBW and slightly increases PM without affecting Gain or Power.",
+    "C(v2,vout)": "Inner Miller capacitor. Splits the non-dominant poles and improves PM, but loads the output and worsens GBW, especially with large CL. No effect on Gain or Power.",
+    "RC(v2,vout)": "Series RC between v2 and vout: pole-zero cancellation on the inner loop, enhances GBW and keeps PM. No effect on Gain or Power.",
+    "GM(v1->vout,-)": "Feedforward stage from v1 to vout: LHP zero, push-pull output; improves GBW and PM, adds power (one extra stage current). Slightly lowers output resistance (Gain can drop a little).",
+    "GM(vin->v2,-)": "Multipath input stage from vin to v2: bypasses the first stage at high frequency, increases GBW; costs input-pair power (2x current).",
+    "GM(vin->vout,+)": "Feedforward stage from vin to vout: increases GBW and drive for large CL; costs input-pair power; can reduce PM if too large.",
+    "RC(v2,0)": "Series RC from v2 to ground (impedance adapting): pushes non-dominant poles to higher frequency, improves PM and allows higher GBW; no Gain or Power cost.",
+    "DFC(v2)": "Damping-factor-control block at v2: controls the damping of the complex non-dominant poles, allows removing the inner Miller capacitor, improves GBW with large CL at a small power cost."
+  },
+  "allowed_modification_paths": [
+    "C(v1,vout)",
+    "RC(v1,vout)",
+    "C(v2,vout)",
+    "RC(v2,vout)",
+    "GM(v1->vout,-)",
+    "GM(vin->v2,-)",
+    "GM(vin->vout,+)",
+    "RC(v2,0)",
+    "DFC(v2)"
+  ],
+  "modification_rule": "A modification adds exactly one path from allowed_modification_paths that is not already in the structure and was not tried before. If the structure already has a path between the same two nodes (e.g. C(v1,vout) when adding RC(v1,vout)), that existing path is removed first.",
+  "netlist_generation": {
+    "language": "Spectre netlist, one element per line: name (nodes) type param=value. Use parameter placeholders VAL_<name>. Do not add sources, load RL/CL, analyses or 'simulator lang' lines: the testbench adds them.",
+    "inverting_stage": "Stage k from node a to node b with polarity '-': Gk (b 0 a 0) vccs gm=VAL_Gk",
+    "noninverting_stage": "Stage k from node a to node b with polarity '+': Gk (0 b a 0) vccs gm=VAL_Gk",
+    "stage_parasitics": "EVERY stage k (main and extra) also needs: at its output node b: ROk (b 0) resistor r=VAL_Ak/VAL_Gk  and  COk (b 0) capacitor c=COUT(VAL_Gk,VAL_Ak); and, if its input node a is not vin, its gate capacitance at the input node: CIk (a 0) capacitor c=CIN(VAL_Gk,VAL_Ak). VAL_Ak is the stage intrinsic gain gm*ro (longer devices = higher A = lower fT = more capacitance). Write COUT(...) and CIN(...) literally; the framework expands them.",
+    "capacitor": "Ck (a b) capacitor c=VAL_Ck",
+    "series_rc": "RCk_R (a xk) resistor r=VAL_Rk  and  RCk_C (xk b) capacitor c=VAL_Ck   (xk is a new internal node)",
+    "dfc_block": "Stage Gd (0 vd v2 0) vccs gm=VAL_Gd with ROd (vd 0) resistor r=VAL_Ad/VAL_Gd, COd (vd 0) capacitor c=COUT(VAL_Gd,VAL_Ad), CId (v2 0) capacitor c=CIN(VAL_Gd,VAL_Ad), and Cd (vd v2) capacitor c=VAL_Cd",
+    "naming": "Main stages are G1 (vin->v1), G2 (v1->v2), G3 (v2->vout). Extra stages are G4, G5, ... Placeholders must be unique."
+  },
+  "design_specific_knowledge": {
+    "gm": "Transconductance VAL_G*: 1e-6 to 1e-2 S.",
+    "A": "Stage intrinsic gain VAL_A*: 10 to 300 V/V.",
+    "C": "Compensation capacitor VAL_C*: 0.1 pF to 5 pF (up to 100 pF allowed only when CL >= 100 pF).",
+    "R": "Resistor VAL_R*: 100 Ohm to 1 MOhm.",
+    "power_model": "Power = 1.8 V * sum over stages of k*gm/(gm/Id), with gm/Id = 15 /V; k = 2 for stages driven from vin (differential pair) and for non-inverting stages (need a current mirror), k = 1 otherwise.",
+    "parasitic_model": "fT(A) = min(5 GHz, 2e12/A^2) Hz (A ~ 60*L[um] in 180 nm at gm/Id=15). CIN(g,A) = g/(2*pi*fT(A)) is the gate capacitance a stage loads its driving node with; COUT(g,A) = 5 fF + 0.5*g/(2*pi*fT(A)) at its output. So a large-gm or long-channel (high-A) stage heavily loads the node that drives it."
+  }
+}
